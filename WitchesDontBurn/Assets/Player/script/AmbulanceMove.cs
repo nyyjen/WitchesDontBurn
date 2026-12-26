@@ -22,12 +22,16 @@ public class AmbulanceMove : MonoBehaviour
     public LayerMask npcLayer;
     
     private Camera mainCamera;
-    private bool hasStarted = false;
+
+    // private bool hasStarted = false; // Unused
     
     void Start()
     {
         mainCamera = Camera.main;
         
+        var ground = GameObject.FindWithTag("ground");
+        if (ground && ground.TryGetComponent<Collider2D>(out var floor))
+            groundY = floor.bounds.max.y + GetComponent<SpriteRenderer>().bounds.extents.y;
         // Set initial position to left side
         Vector3 startPos = new Vector3(startX, groundY, 0f);
         
@@ -87,45 +91,13 @@ public class AmbulanceMove : MonoBehaviour
     
     private void CheckForNPCs()
     {
-        // Check for NPCs that have fallen to the ground
-        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, npcDetectionDistance);
-        
-        foreach (Collider2D hit in hits)
+        foreach (var hit in Physics2D.OverlapCircleAll(transform.position, npcDetectionDistance))
         {
-            if (hit == null) continue;
-            
-            GameObject npcObject = hit.gameObject;
-            
-            // Check if it's an NPC that has fallen from window (has NPCfalling component)
-            NPCfalling npcFalling = npcObject.GetComponent<NPCfalling>();
-            if (npcFalling != null)
-            {
-                // Check if NPC has landed on ground
-                Rigidbody2D npcRb = npcObject.GetComponent<Rigidbody2D>();
-                CapsuleCollider2D npcCol = npcObject.GetComponent<CapsuleCollider2D>();
-                
-                if (npcRb != null && npcCol != null)
-                {
-                    // NPC has landed if gravity is 0 and velocity is near zero (from NPCfalling logic)
-                    bool hasLanded = npcRb.gravityScale == 0 && npcRb.linearVelocity.magnitude < 0.1f;
-                    
-                    if (hasLanded)
-                    {
-                        // Verify NPC is on ground by checking collision with ground
-                        Vector2 footPos = new Vector2(npcCol.bounds.center.x, npcCol.bounds.min.y);
-                        RaycastHit2D groundHit = Physics2D.Raycast(footPos, Vector2.down, 0.5f);
-                        
-                        if (groundHit.collider != null && groundHit.collider.CompareTag("ground"))
-                        {
-                            // NPC is on ground and ambulance is passing by - destroy NPC
-                            Destroy(npcObject);
-                        }
-                    }
-                }
-            }
+            if (hit.TryGetComponent<NPCBehaviour>(out var npc))
+                npc.RescueByAmbulance();
         }
     }
-    
+
     void OnDrawGizmosSelected()
     {
         // Draw detection radius

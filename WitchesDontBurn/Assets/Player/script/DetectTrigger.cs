@@ -6,16 +6,16 @@ using UnityEngine.Rendering;
 public class DetectTrigger : MonoBehaviour
 {
 
-    private CharacterController characterController;
+    private WitchBehavior witchBehavior;
     public bool inWindowRange = false;
     public bool inGroundRange = false;
     public GameObject npcOnWindow = null;
     void Awake()
     {
-        // try to get CharacterController on this object, or parent (in case this script is on a child pickup zone)
-        characterController = GetComponent<CharacterController>();
-        if (characterController == null)
-            characterController = GetComponentInParent<CharacterController>();
+        // try to get WitchBehavior on this object, or parent
+        witchBehavior = GetComponent<WitchBehavior>();
+        if (witchBehavior == null)
+            witchBehavior = GetComponentInParent<WitchBehavior>();
     }
     private void OnTriggerEnter2D(Collider2D other) 
     {
@@ -41,24 +41,26 @@ public class DetectTrigger : MonoBehaviour
             npcOnWindow = hitObject;
         }
 
-        if (hitObject.CompareTag("BigWater"))
-        {
-            characterController.currentWater += 3;
-            AkSoundEngine.PostEvent("SFX_PickupWater_Big", gameObject);
-        }
-        else if (hitObject.CompareTag("SmallWater"))
-        {
-            characterController.currentWater += 1;
-            AkSoundEngine.PostEvent("SFX_PickupWater_Small", gameObject);
-        }
-
-        if (characterController.currentWater > 6)
-        {
-            characterController.currentWater = 6;
-        }
-
+        if (!witchBehavior || !hitObject.activeInHierarchy) return;
         if (hitObject.CompareTag("BigWater") || hitObject.CompareTag("SmallWater"))
         {
+            // Both parent and child can receive the same trigger before Destroy runs.
+            hitObject.SetActive(false);
+            if (hitObject.CompareTag("BigWater"))
+            {
+                witchBehavior.parameter.currentWater += 3;
+                AkSoundEngine.PostEvent("SFX_PickupWater_Big", gameObject);
+            }
+            else if (hitObject.CompareTag("SmallWater"))
+            {
+                witchBehavior.parameter.currentWater += 1;
+                AkSoundEngine.PostEvent("SFX_PickupWater_Small", gameObject);
+            }
+
+            if (witchBehavior.parameter.currentWater > witchBehavior.parameter.maxWaterCapacity)
+            {
+                witchBehavior.parameter.currentWater = witchBehavior.parameter.maxWaterCapacity;
+            }
             Destroy(hitObject);
         }
     }

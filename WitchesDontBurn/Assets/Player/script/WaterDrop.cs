@@ -25,14 +25,14 @@ public class WaterDrop : MonoBehaviour
     [Tooltip("Constant downward speed (units/sec) when using constant fall mode")]
     public float constantFallSpeed = 1f;
     
-    private CharacterController characterController;
+    private WitchBehavior witchBehavior;
+
     private void Awake()
     {
         player = GameObject.FindWithTag("Player")?.transform;
-        characterController = GetComponent<CharacterController>();
+        witchBehavior = GetComponent<WitchBehavior>();
     }
 
-    
     private void OnEnable()
     {
         StartCoroutine(SmallWaterLoop());
@@ -48,23 +48,23 @@ public class WaterDrop : MonoBehaviour
     {
         while (true)
         {
-            if (characterController == null)
+            if (witchBehavior == null)
             {
                 yield return new WaitForSeconds(1f);
                 if (player != null)
-                    characterController = player.GetComponent<CharacterController>();
+                    witchBehavior = player.GetComponent<WitchBehavior>();
                 continue;
             }
 
-            if (characterController.currentWater >=  characterController.maxWaterCapacity)
+            if (witchBehavior.parameter.currentWater >=  witchBehavior.parameter.maxWaterCapacity)
             {
                 yield return new WaitForSeconds(1f);
                 continue;
             }
 
-            if (characterController.currentWater <= 4f)
+            if (witchBehavior.parameter.currentWater <= 4f)
             {
-                Debug.Log($"[WaterDrop] Spawning SmallWater, current={characterController.currentWater}");
+                // Debug.Log($"[WaterDrop] Spawning SmallWater, current={witchBehavior.parameter.currentWater}");
                 SpawnPrefab(SmallWater);
                 yield return new WaitForSeconds(Random.Range(3f, 5f));
             }
@@ -79,23 +79,23 @@ public class WaterDrop : MonoBehaviour
     {
         while (true)
         {
-            if (characterController == null)
+            if (witchBehavior == null)
             {
                 yield return new WaitForSeconds(1f);
                 if (player != null)
-                    characterController = player.GetComponent<CharacterController>();
+                    witchBehavior = player.GetComponent<WitchBehavior>();
                 continue;
             }
 
-            if (characterController.currentWater >=  characterController.maxWaterCapacity)
+            if (witchBehavior.parameter.currentWater >=  witchBehavior.parameter.maxWaterCapacity)
             {
                 yield return new WaitForSeconds(1f);
                 continue;
             }
 
-            if (characterController.currentWater <= 2f)
+            if (witchBehavior.parameter.currentWater <= 2f)
             {
-                Debug.Log($"[WaterDrop] Spawning BigWater, current={characterController.currentWater}");
+                // Debug.Log($"[WaterDrop] Spawning BigWater, current={witchBehavior.parameter.currentWater}");
                 SpawnPrefab(BigWater);
                 yield return new WaitForSeconds(Random.Range(5f, 7f));
             }
@@ -105,6 +105,7 @@ public class WaterDrop : MonoBehaviour
             }
         }
     }
+
     private void SpawnPrefab(GameObject prefab)
     {
         if (prefab == null) return;

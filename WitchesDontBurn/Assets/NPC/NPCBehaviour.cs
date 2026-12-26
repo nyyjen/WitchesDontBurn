@@ -10,9 +10,10 @@ public class NPCBehaviour : MonoBehaviour
     
     [Header("Walk Settings")]
     public float walkSpeed = 1.2f;
-    public LayerMask Wall;
-    public float wallCheckDistance = 0.2f;
-    
+    [Min(1f)] public float injuredLifetime = 8f;
+    private float groundY;
+    private SpriteRenderer visual;
+
     [Header("Ground Check")]
     public LayerMask groundLayer;
     public float groundCheckDistance = 0.45f;
@@ -24,52 +25,30 @@ public class NPCBehaviour : MonoBehaviour
     private bool isBeingPickedUp = false;
     private bool isWalking = false;
     private int walkDirection = -1; // -1 = left, 1 = right
-    private NPCfalling npcFalling;
-    
-    // Disappear delays
-    private float disappearDelay = 0.6f; // Default for humans
-    
-    // Track position to detect if being moved by player
-    private Vector3 lastPosition;
-    private float positionCheckInterval = 0.1f;
-    private float lastPositionCheckTime = 0f;
+    public NPCStateMachine fsm;
     
     private void Awake()
     {
+        fsm = new NPCStateMachine();
+        fsm.ChangeState(new NPCIdleOnWindowState(this));
         animator = GetComponent<Animator>();
         rb = GetComponent<Rigidbody2D>();
         col = GetComponent<CapsuleCollider2D>();
-        npcFalling = GetComponent<NPCfalling>();
-        
-        if (rb != null)
+        visual = GetComponent<SpriteRenderer>();
+        if (rb)
         {
             rb.freezeRotation = true;
             rb.gravityScale = 0;
-        }
-        
-        // Set disappear delay based on NPC type
-        if (isFish)
-        {
-            disappearDelay = 0.5f;
-        }
-        else if (isPet)
-        {
-            disappearDelay = 0.3f;
-        }
-        else if (isHuman)
-        {
-            disappearDelay = 0.6f;
+            rb.excludeLayers = ~LayerMask.GetMask("Ground", "Wall");
         }
     }
-    
+
     void Start()
     {
-        lastPosition = transform.position;
-        
-        // Check if NPC is on ground (dropped by player) or at window
+        if (isBeingPickedUp || isWalking || isInjured) return;
         bool isOnGround = CheckIfOnGround();
         
-        if (isOnGround)
+        if (!associatedWindow && isOnGround)
         {
             // NPC was dropped by player - start walking
             OnDropped();
@@ -77,17 +56,64 @@ public class NPCBehaviour : MonoBehaviour
         else
         {
             // NPC is at window - set calling animation
-            if (animator != null)
-            {
-                animator.SetTrigger("isCalling");
-                PlayCallingSound();
-            }
-            
-            // Find associated window
-            FindAssociatedWindow();
-            
-            // Check if window has big fire
-            CheckForBigFire();
+            if (animator && animator.runtimeAnimatorController)
+                animator.SetBool("isCalling", true);
+            PlayCallingSound();
+        }
+    }
+
+    public void Configure(bool pet)
+    {
+        isPet = pet;
+        // Static pet sprites share a material but use different source textures.
+        if (pet && visual && visual.sprite)
+        {
+            var properties = new MaterialPropertyBlock();
+            visual.GetPropertyBlock(properties);
+            properties.SetTexture("_MainTex", visual.sprite.texture);
+            visual.SetPropertyBlock(properties);
+        }
+        isHuman = !pet;
+        isFish = pet && name.ToLowerInvariant().Contains("fish");
+        groundLayer = LayerMask.GetMask("Ground");
+    }
+
+    public void LeaveWindow()
+    {
+        if (associatedWindow && associatedWindow.TryGetComponent<WindowBehaviour>(out var window)
+            && window.currentNPC == this)
+            window.SetNPC(null);
+        if (associatedWindow && visual) visual.maskInteraction = SpriteMaskInteraction.None;
+        associatedWindow = null;
+        transform.SetParent(null, true);
+    }
+
+    public void RescueByAmbulance()
+    {
+        if (!isInjured) return;
+        isInjured = false;
+        FindAnyObjectByType<GameManager>()?.AddScore(isHuman);
+        Destroy(gameObject);
+    }
+
+    public void SetWindow(GameObject window)
+    {
+        associatedWindow = window;
+    }
+
+    public void SetOnWindow(bool onWindow)
+    {
+        // Logic for being on window (e.g., disable gravity, enable collider trigger?)
+        // For now, just a placeholder or minimal logic if needed.
+        // NPCIdleOnWindowState calls this.
+        if (onWindow)
+        {
+            if (rb != null) rb.gravityScale = 0;
+            // Maybe play idle animation?
+        }
+        else
+        {
+            // Leaving window
         }
     }
 
@@ -104,7 +130,7 @@ public class NPCBehaviour : MonoBehaviour
         {
             AkSoundEngine.PostEvent("VO_Help_Girl", gameObject);
         }
-        else if (npcName.Contains("men") || npcName.Contains("man"))
+        else if (npcName.StartsWith("man") || npcName.StartsWith("men"))
         {
             AkSoundEngine.PostEvent("VO_Help_Man", gameObject);
         }
@@ -134,291 +160,63 @@ public class NPCBehaviour : MonoBehaviour
     
     void Update()
     {
-        // Handle walking movement
-        if (isWalking && animator != null && animator.GetBool("isWalking"))
+        // Handle walking movement - Fish do not walk
+        if (isWalking && !isFish)
         {
             WalkMovement();
         }
         
-        // Detect if NPC is being moved by player (pickup)
-        if (!isBeingPickedUp && !isWalking && Time.time - lastPositionCheckTime > positionCheckInterval)
-        {
-            CheckIfBeingPickedUp();
-            lastPositionCheckTime = Time.time;
-        }
+        fsm.Update();
     }
-    
-    private void CheckIfBeingPickedUp()
-    {
-        // Check if NPC is being moved rapidly (indicating player pickup)
-        Vector3 currentPos = transform.position;
-        float moveDistance = Vector3.Distance(currentPos, lastPosition);
-        
-        // If NPC moved significantly and is near a player, it's being picked up
-        if (moveDistance > 0.01f && !isWalking)
-        {
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            if (player != null)
-            {
-                CharacterController cc = player.GetComponent<CharacterController>();
-                DetectTrigger dt = player.GetComponentInChildren<DetectTrigger>();
-                
-                // Check if player is carrying NPC and this NPC is the one being carried
-                // Also check if NPC is moving towards player (indicating pickup)
-                if (cc != null)
-                {
-                    float distToPlayer = Vector2.Distance(transform.position, player.transform.position);
-                    
-                    // If player is carrying NPC or NPC is moving towards player and close enough
-                    if ((dt != null && dt.inWindowRange && dt.npcOnWindow == gameObject) ||
-                        (cc.isCarryingNPC && distToPlayer < 3f))
-                    {
-                        // NPC is being picked up by player
-                        OnBeingPickedUp();
-                    }
-                }
-            }
-        }
-        
-        lastPosition = currentPos;
-    }
-    
-    private void OnBeingPickedUp()
-    {
-        if (isBeingPickedUp) return;
-        
-        isBeingPickedUp = true;
-        StopAllCoroutines();
-        
-        // Set player's carrying animation parameter based on NPC type
-        SetPlayerCarryingAnimation();
-        AkSoundEngine.PostEvent("SFX_ResidentRescued", gameObject);
 
-        StartCoroutine(DisappearAfterDelay());
-    }
-    
-    private void SetPlayerCarryingAnimation()
-    {
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player == null) return;
-        
-        CharacterController cc = player.GetComponent<CharacterController>();
-        if (cc == null) return;
-        
-        Animator playerAnimator = player.GetComponent<Animator>();
-        if (playerAnimator == null) return;
-        
-        // Get NPC type from gameObject name
-        string npcName = gameObject.name.ToLower();
-        string carryingParam = "";
-        
-        // Map NPC names to carrying parameters
-        if (npcName.Contains("boy"))
-        {
-            carryingParam = "carryingBoy";
-        }
-        else if (npcName.Contains("girl"))
-        {
-            carryingParam = "carryingGirl";
-        }
-        else if (npcName.Contains("men") || npcName.Contains("man"))
-        {
-            carryingParam = "carryingMan";
-        }
-        else if (npcName.Contains("women") || npcName.Contains("woman"))
-        {
-            carryingParam = "carryingWoman";
-        }
-        else if (npcName.Contains("fish"))
-        {
-            carryingParam = "carryingFish";
-        }
-        else if (npcName.Contains("dog") || npcName.Contains("puppy"))
-        {
-            carryingParam = "carryingPuppy";
-        }
-        else if (npcName.Contains("elder"))
-        {
-            // Elder might use carryingMan or a separate parameter
-            carryingParam = "carryingMan"; // Default to man if no specific parameter
-        }
-        
-        // Set the carrying parameter to true
-        if (!string.IsNullOrEmpty(carryingParam))
-        {
-            playerAnimator.SetBool(carryingParam, true);
-        }
-    }
-    
-    private IEnumerator DisappearAfterDelay()
-    {
-        yield return new WaitForSeconds(disappearDelay);
-        
-        // Reset player's carrying animation before destroying
-        ResetPlayerCarryingAnimation();
-        
-        if (gameObject != null)
-        {
-            Destroy(gameObject);
-        }
-    }
-    
-    private void OnDestroy()
-    {
-        // Ensure carrying parameter is reset when NPC is destroyed
-        ResetPlayerCarryingAnimation();
-    }
-    
-    private void FindAssociatedWindow()
-    {
-        // Find the closest window to this NPC
-        GameObject[] windows = GameObject.FindGameObjectsWithTag("Window");
-        float closestDist = float.MaxValue;
-        GameObject closestWindow = null;
-        
-        foreach (GameObject window in windows)
-        {
-            float dist = Vector2.Distance(transform.position, window.transform.position);
-            if (dist < closestDist)
-            {
-                closestDist = dist;
-                closestWindow = window;
-            }
-        }
-        
-        if (closestDist < 2f) // Within reasonable distance
-        {
-            associatedWindow = closestWindow;
-        }
-    }
-    
-    private void CheckForBigFire()
-    {
-        if (associatedWindow == null) return;
-        
-        WindowBehaviour windowBehaviour = associatedWindow.GetComponent<WindowBehaviour>();
-        if (windowBehaviour == null) return;
-        
-        // Check if window is on fire and has been burning for >= 2.5 seconds (big fire)
-        // Since timeOnFire is private, we'll use a coroutine to check periodically
-        StartCoroutine(MonitorWindowFire());
-    }
-    
-    private IEnumerator MonitorWindowFire()
-    {
-        if (associatedWindow == null || npcFalling == null) yield break;
-        
-        float fireStartTime = Time.time;
-        bool wasOnFire = false;
-        
-        while (associatedWindow != null && !isBeingPickedUp && !isWalking)
-        {
-            WindowBehaviour windowBehaviour = associatedWindow.GetComponent<WindowBehaviour>();
-            if (windowBehaviour != null && windowBehaviour.IsOnFire())
-            {
-                if (!wasOnFire)
-                {
-                    // Fire just started
-                    fireStartTime = Time.time;
-                    wasOnFire = true;
-                }
-                
-                // Check if fire has been burning for >= 2.5 seconds (big fire)
-                float timeOnFire = Time.time - fireStartTime;
-                if (timeOnFire >= 2.5f && npcFalling != null && !npcFalling.enabled)
-                {
-                    // Enable NPCfalling component - window has big fire
-                    npcFalling.enabled = true;
-                    // Disable this component's normal behavior
-                    enabled = false;
-                    yield break;
-                }
-            }
-            else
-            {
-                wasOnFire = false;
-            }
-            
-            yield return new WaitForSeconds(0.1f);
-        }
-    }
-    
-    
-    
-    // Called when NPC is dropped by player (new instance created)
     public void OnDropped()
     {
-        // Reset player's carrying animation parameter
-        ResetPlayerCarryingAnimation();
-        
-        // Set isWalking trigger
-        if (animator != null)
+        if (isWalking || isInjured) return;
+        // The rescue controllers use Bool parameters.
+        if (animator != null && animator.runtimeAnimatorController != null)
         {
-            animator.SetTrigger("isWalking");
+            animator.SetBool("isCalling", false);
             animator.SetBool("isWalking", true);
         }
         
         isWalking = true;
         
-        // Randomly choose walk direction
-        walkDirection = Random.value < 0.5f ? -1 : 1;
-        
-        // For fish, disappear after 0.5 seconds
-        if (isFish)
-        {
-            StartCoroutine(DisappearFish());
-        }
+        var hit = Physics2D.Raycast(transform.position, Vector2.down, 2f, groundLayer);
+        groundY = hit.collider ? hit.point.y : col.bounds.min.y;
+        walkDirection = Evacuation.Begin(rb, col, visual);
+        if (isFish) StartCoroutine(DisappearFish());
+        else SpaceWalkers();
+        FindAnyObjectByType<GameManager>()?.AddScore(isHuman);
     }
-    
-    private void ResetPlayerCarryingAnimation()
+
+    private void SpaceWalkers()
     {
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player == null) return;
-        
-        Animator playerAnimator = player.GetComponent<Animator>();
-        if (playerAnimator == null) return;
-        
-        // Get NPC type from gameObject name
-        string npcName = gameObject.name.ToLower();
-        string carryingParam = "";
-        
-        // Map NPC names to carrying parameters
-        if (npcName.Contains("boy"))
+        // Avoid merging into an earlier evacuee moving at the same speed.
+        var people = FindObjectsByType<NPCBehaviour>(FindObjectsSortMode.None);
+        var origin = transform.position;
+        var cam = Camera.main;
+        for (int i = 0; i <= 8; ++i)
         {
-            carryingParam = "carryingBoy";
-        }
-        else if (npcName.Contains("girl"))
-        {
-            carryingParam = "carryingGirl";
-        }
-        else if (npcName.Contains("men") || npcName.Contains("man"))
-        {
-            carryingParam = "carryingMan";
-        }
-        else if (npcName.Contains("women") || npcName.Contains("woman"))
-        {
-            carryingParam = "carryingWoman";
-        }
-        else if (npcName.Contains("fish"))
-        {
-            carryingParam = "carryingFish";
-        }
-        else if (npcName.Contains("dog") || npcName.Contains("puppy"))
-        {
-            carryingParam = "carryingPuppy";
-        }
-        else if (npcName.Contains("elder"))
-        {
-            carryingParam = "carryingMan"; // Default to man if no specific parameter
-        }
-        
-        // Reset the carrying parameter to false
-        if (!string.IsNullOrEmpty(carryingParam))
-        {
-            playerAnimator.SetBool(carryingParam, false);
+            float offset = ((i + 1) / 2) * 0.72f * (i % 2 == 0 ? 1 : -1);
+            float x = origin.x + offset * walkDirection;
+            if (cam && Mathf.Abs(x - cam.transform.position.x) > cam.orthographicSize * cam.aspect - 0.35f)
+                continue;
+            bool clear = true;
+            foreach (var person in people)
+            {
+                if (person == this || !person.isWalking) continue;
+                if (Mathf.Abs(x - person.transform.position.x) < 0.7f)
+                {
+                    clear = false;
+                    break;
+                }
+            }
+            if (!clear) continue;
+            transform.position = new Vector3(x, origin.y, origin.z);
+            return;
         }
     }
-    
+
     private IEnumerator DisappearFish()
     {
         yield return new WaitForSeconds(0.5f);
@@ -430,76 +228,47 @@ public class NPCBehaviour : MonoBehaviour
     
     private void WalkMovement()
     {
-        if (rb == null) return;
-        
-        rb.linearVelocity = new Vector2(walkDirection * walkSpeed, 0);
-        
-        // Flip sprite based on direction
-        transform.localScale = new Vector3(-walkDirection, 1, 1);
-        
-        // Check for walls
-        if (col != null)
+        Evacuation.Walk(rb, visual, walkDirection, walkSpeed);
+    }
+
+    private void LateUpdate()
+    {
+        if (isWalking) Evacuation.AlignFeet(visual, groundY);
+    }
+
+    public bool IsHuman()
+    {
+        return isHuman;
+    }
+
+    // FSM version: Transform NPC to cat using WitchBehavior
+    public void TransformToCat(WitchBehavior witch)
+    {
+        if (witch == null) return;
+
+        // Check cast limit
+        if (witch.parameter.remainingCastCount <= 0)
         {
-            Vector2 origin = new Vector2(
-                col.bounds.center.x + walkDirection * col.bounds.extents.x,
-                col.bounds.center.y
-            );
-            
-            Vector2 dir = new Vector2(walkDirection, 0);
-            
-            Debug.DrawRay(origin, dir * wallCheckDistance, Color.green);
-            
-            RaycastHit2D[] hits = Physics2D.RaycastAll(origin, dir, wallCheckDistance);
-            
-            foreach (var hit in hits)
-            {
-                if (hit.collider != null && hit.collider.CompareTag("wall"))
-                {
-                    Destroy(gameObject); // NPC disappears when hitting wall
-                    return;
-                }
-            }
+            Debug.Log("No more casts available!");
+            return;
         }
-    }
-    
-    private void OnTriggerEnter2D(Collider2D other)
-    {
-        // If NPC is at window and player picks it up, this will be called
-        // But the actual pickup is handled by PlayerInputHandler
-    }
-    
-    // Transform NPC to cat
-    public void TransformToCat(CharacterController playerController)
-    {
-        if (playerController == null || !playerController.CanTransformToCat()) return;
-        if (isBeingPickedUp || isWalking) return; // Don't transform if NPC is being picked up or walking
-        
-        // Use transform count
-        playerController.UseTransformCount();
-        
-        // Set player's casting animation
-        SetPlayerCastingAnimation();
+
+        if (!isActiveAndEnabled || !associatedWindow || !witch.parameter.catPrefab) return;
+        float sill = associatedWindow.GetComponent<WindowBehaviour>().SillY;
+        LeaveWindow();
+        witch.parameter.remainingCastCount--;
+        GameManager.Sound("SFX_MagicCast");
         
         // Stop all coroutines
         StopAllCoroutines();
         
         // Start transformation sequence
-        StartCoroutine(TransformToCatSequence(playerController));
+        StartCoroutine(TransformToCatSequence(witch, sill));
     }
+
+
     
-    private void SetPlayerCastingAnimation()
-    {
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player == null) return;
-        
-        Animator playerAnimator = player.GetComponent<Animator>();
-        if (playerAnimator == null) return;
-        
-        // Set isCasting trigger
-        playerAnimator.SetTrigger("isCasting");
-    }
-    
-    private IEnumerator TransformToCatSequence(CharacterController playerController)
+    private IEnumerator TransformToCatSequence(WitchBehavior witch, float sill)
     {
         Vector3 npcPosition = transform.position;
         
@@ -527,9 +296,9 @@ public class NPCBehaviour : MonoBehaviour
         
         // Spawn magic effect
         GameObject magicInstance = null;
-        if (playerController.magicPrefab != null)
+        if (witch.parameter.magicPrefab != null)
         {
-            magicInstance = Instantiate(playerController.magicPrefab, npcPosition, Quaternion.identity);
+            magicInstance = Instantiate(witch.parameter.magicPrefab, npcPosition, Quaternion.identity);
         }
         
         // Wait for magic effect - check if magic has Animator, otherwise use default time
@@ -558,12 +327,172 @@ public class NPCBehaviour : MonoBehaviour
         }
         
         // Spawn cat at the same position
-        if (playerController.catPrefab != null)
+        if (witch.parameter.catPrefab != null)
         {
-            Instantiate(playerController.catPrefab, npcPosition, Quaternion.identity);
+            GameManager.Sound("SFX_MagicHit");
+            GameObject cat = Instantiate(witch.parameter.catPrefab, npcPosition, Quaternion.identity);
+            
+            if (cat.TryGetComponent<CatBehavior>(out var behavior))
+            {
+                behavior.JumpFromSill(sill);
+            }
         }
         
         // Destroy NPC
         Destroy(gameObject);
+    }
+
+    public void SetCarried(bool carried)
+    {
+        isBeingPickedUp = carried;
+        
+        if (carried)
+        {
+            LeaveWindow();
+            // Disable visuals and physics
+            if (animator != null) animator.enabled = false;
+            SpriteRenderer sr = GetComponent<SpriteRenderer>();
+            if (sr != null) sr.enabled = false;
+            if (col != null) col.enabled = false;
+            if (rb != null) rb.simulated = false;
+            
+            StopAllCoroutines();
+        }
+        else
+        {
+            // Enable visuals and physics
+            if (animator != null) animator.enabled = true;
+            SpriteRenderer sr = GetComponent<SpriteRenderer>();
+            if (sr != null) sr.enabled = true;
+            if (col != null) col.enabled = true;
+            if (rb != null) rb.simulated = true;
+            
+            OnDropped();
+        }
+    }
+
+    public bool isInjured = false;
+
+    public void SetInjured(float floorY)
+    {
+        if (isInjured || isWalking) return;
+        isInjured = true;
+        isBeingPickedUp = false;
+        StopAllCoroutines();
+        if (animator) animator.enabled = false;
+        rb.linearVelocity = Vector2.zero;
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        col.isTrigger = true; // Keep the ambulance query working without supporting other bodies.
+        Evacuation.AlignFeet(visual, floorY);
+        StartCoroutine(Settle(floorY));
+        StartCoroutine(FadeInjured());
+    }
+
+    private IEnumerator Settle(float floorY)
+    {
+        for (float t = 0; t < .16f; t += Time.deltaTime)
+        {
+            transform.rotation = Quaternion.Euler(0, 0, Mathf.SmoothStep(0, 90, t / .16f));
+            Evacuation.AlignFeet(visual, floorY);
+            yield return null;
+        }
+        transform.rotation = Quaternion.Euler(0, 0, 90);
+        Evacuation.AlignFeet(visual, floorY);
+        float start = transform.position.x;
+        float target = FreeSpot();
+        for (float t = 0; t < .22f && start != target; t += Time.deltaTime)
+        {
+            transform.position = new Vector3(Mathf.SmoothStep(start, target, t / .22f), transform.position.y, transform.position.z);
+            yield return null;
+        }
+        transform.position = new Vector3(target, transform.position.y, transform.position.z);
+    }
+
+    private float FreeSpot()
+    {
+        var others = FindObjectsByType<NPCBehaviour>(FindObjectsSortMode.None);
+        var origin = transform.position;
+        float half = visual.bounds.extents.x;
+        var cam = Camera.main;
+        for (int i = 0; i <= 12; ++i)
+        {
+            float x = origin.x + ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1) * (half * 2 + 0.06f);
+            if (cam && Mathf.Abs(x - cam.transform.position.x) + half > cam.orthographicSize * cam.aspect)
+                continue;
+            if (!Physics2D.Raycast(new Vector2(x, origin.y + 0.1f), Vector2.down, 2f, groundLayer)) continue;
+            bool free = true;
+            foreach (var other in others)
+            {
+                if (other == this || !other.isInjured) continue;
+                if (Mathf.Abs((other.restX ?? other.transform.position.x) - x) < half + other.visual.bounds.extents.x)
+                {
+                    free = false;
+                    break;
+                }
+            }
+            if (!free) continue;
+            restX = x;
+            return x;
+        }
+        return origin.x;
+    }
+
+    private float? restX;
+    private IEnumerator FadeInjured()
+    {
+        yield return new WaitForSeconds(Mathf.Max(0, injuredLifetime - 1f));
+        Color color = visual.color;
+        for (float t = 0; t < 1f; t += Time.deltaTime)
+        {
+            visual.color = new Color(color.r, color.g, color.b, color.a * (1f - t));
+            yield return null;
+        }
+        Destroy(gameObject);
+    }
+}
+
+// Once safely on the ground, evacuees can cross the level boundaries and each other.
+internal static class Evacuation
+{
+    // Match physics contact to trimmed art instead of the generic 1-unit capsule.
+    public static void FitContact(CapsuleCollider2D capsule, SpriteRenderer sprite)
+    {
+        var bounds = sprite.sprite.bounds;
+        capsule.size = bounds.size;
+        capsule.offset = bounds.center;
+        capsule.direction = bounds.size.x > bounds.size.y
+            ? CapsuleDirection2D.Horizontal : CapsuleDirection2D.Vertical;
+    }
+
+    public static int LaunchDirection(Vector2 position, float travel)
+    {
+        int outward = position.x > (Camera.main ? Camera.main.transform.position.x : 0) ? 1 : -1;
+        var target = position + Vector2.right * outward * (travel + .4f);
+        return Physics2D.Raycast(target, Vector2.down, 30f, LayerMask.GetMask("Ground")) ? outward : -outward;
+    }
+
+    public static int Begin(Rigidbody2D body, Collider2D collider, SpriteRenderer sprite)
+    {
+        body.bodyType = RigidbodyType2D.Kinematic;
+        body.linearVelocity = Vector2.zero;
+        collider.isTrigger = true;
+        var cam = Camera.main;
+        int direction = cam && body.position.x > cam.transform.position.x ? 1 : -1;
+        sprite.flipX = direction > 0;
+        return direction;
+    }
+
+    public static void AlignFeet(SpriteRenderer sprite, float floorY)
+    {
+        sprite.transform.position += Vector3.up * (floorY - sprite.bounds.min.y);
+    }
+
+    public static void Walk(Rigidbody2D body, SpriteRenderer sprite, int direction, float speed)
+    {
+        body.linearVelocity = Vector2.right * (direction * speed);
+        var camera = Camera.main;
+        float edge = direction > 0 ? sprite.bounds.min.x : sprite.bounds.max.x;
+        float limit = camera ? camera.transform.position.x + direction * camera.orthographicSize * camera.aspect : direction * 15f;
+        if ((edge - limit) * direction > 0) Object.Destroy(body.gameObject);
     }
 }

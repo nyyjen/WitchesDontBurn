@@ -45,6 +45,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c888cc3dc04443bca9bca79cf603e4d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+  ambulancePrefab: {fileID: 3075245767247392893, guid: 312fcd7454c866a45982ca304fb4d953, type: 3}
 --- !u!114 &8632860837298924321
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -62,7 +63,7 @@ MonoBehaviour:
   data:
     idInternal: 0
     valueGuidInternal: 
-    WwiseObjectReference: {fileID: 11400000, guid: c794d233aa4394dfea3fb85795e20ef5, type: 2}
+    WwiseObjectReference: {fileID: 11400000, guid: 9ff7a6cc6f8cf2c4c864119572c32071, type: 2}
   decodeBank: 0
   overrideLoadSetting: 0
   loadAsynchronous: 0

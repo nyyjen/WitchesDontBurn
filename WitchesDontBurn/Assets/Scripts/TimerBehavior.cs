@@ -14,18 +14,11 @@ public class TimerBehavior : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (remainingTime > 0)
-        {
-            remainingTime -= Time.deltaTime;
-        }
-       else
-        {
-            remainingTime = 0;
-        }
+        remainingTime = Mathf.Max(0f, remainingTime - Time.deltaTime);
 
         int minutes = Mathf.FloorToInt(remainingTime / 60);
         int seconds = Mathf.FloorToInt(remainingTime % 60);
-        timerTxt.text = string.Format("{00:00}:{1:00}",minutes,seconds);
+        timerTxt.text = string.Format("{0:00}:{1:00}",minutes,seconds);
 
     }
 }

@@ -10,12 +10,13 @@ public class CatBehavior : MonoBehaviour
 
     [Header("Walk Settings")]
     public float walkSpeed = 1.2f;     
-    public LayerMask Wall;        
-    public float wallCheckDistance = 0.2f;
+    private SpriteRenderer visual;
+    private float groundY;
+    private float? launchHeight;
 
     [Header("Ground Check")]
     public LayerMask groundLayer;
-    public float groundCheckDistance = 0.45f;
+    public float groundCheckDistance = 0.04f;
 
     private Rigidbody2D rb;
     private Animator anim;
@@ -33,103 +34,81 @@ public class CatBehavior : MonoBehaviour
         col = GetComponent<CapsuleCollider2D>();
         anim = GetComponent<Animator>();
 
+        visual = GetComponent<SpriteRenderer>();
+        rb.excludeLayers = ~LayerMask.GetMask("Ground", "Wall");
         rb.freezeRotation = true;
-        rb.gravityScale = 0;  
+        rb.gravityScale = 0;
     }
 
     private void Update()
     {
-        if (anim.GetBool("catWalk"))
-            WalkMovement();
+        if (hasLanded && !isJumping)
+            Evacuation.Walk(rb, visual, walkDirection, walkSpeed);
     }
 
-    // -----------------------------
-    //   自動走路
-    // -----------------------------
-    private void WalkMovement()
+    private void LateUpdate()
     {
-        rb.linearVelocity = new Vector2(walkDirection * walkSpeed, 0);
-
-        // 正確翻轉
-        transform.localScale = new Vector3(-walkDirection, 1, 1);
-
-        // Ray 起點
-        Vector2 origin = new Vector2(
-            col.bounds.center.x + walkDirection * col.bounds.extents.x,
-            col.bounds.center.y
-        );
-
-        Vector2 dir = new Vector2(walkDirection, 0);
-
-        Debug.DrawRay(origin, dir * wallCheckDistance, Color.green);
-
-        // -------- 這裡改成 RaycastAll，再用 tag 過濾 --------
-        RaycastHit2D[] hits = Physics2D.RaycastAll(origin, dir, wallCheckDistance);
-
-        foreach (var h in hits)
-        {
-            if (h.collider != null && h.collider.CompareTag("wall"))
-            {
-                Destroy(gameObject);   // 貓消失
-                return;
-            }
-        }
+        if (hasLanded) Evacuation.AlignFeet(visual, groundY);
     }
 
-
-    // -----------------------------
-    //   跳窗 → 掉落 → 落地 → 開始走路
-    // -----------------------------
     private IEnumerator JumpOffWindow()
     {
         isJumping = true;
-        hasLanded = false;
-
         anim.SetBool("catJump", true);
         anim.SetBool("catLand", false);
         anim.SetBool("catWalk", false);
 
+        float feet = launchHeight ?? visual.bounds.min.y;
+        float gravity = Mathf.Max(.01f, -Physics2D.gravity.y * fallGravity);
+        var floor = Physics2D.Raycast(rb.position, Vector2.down, 30f, groundLayer);
+        float drop = floor.collider ? Mathf.Max(0, feet - floor.point.y) : 8f;
+        float flight = (verticalJumpSpeed + Mathf.Sqrt(verticalJumpSpeed * verticalJumpSpeed + 2 * gravity * drop)) / gravity;
+        int direction = Evacuation.LaunchDirection(rb.position, flight * horizontalJumpSpeed);
+        visual.flipX = direction > 0;
         yield return new WaitForSeconds(0.05f);
 
+        Evacuation.AlignFeet(visual, feet);
+        Evacuation.FitContact(col, visual);
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         rb.gravityScale = fallGravity;
-        rb.linearVelocity = new Vector2(-horizontalJumpSpeed, verticalJumpSpeed); // 往左跳
+        rb.linearVelocity = new Vector2(direction * horizontalJumpSpeed, verticalJumpSpeed);
 
-        // 落地偵測
-        while (!hasLanded)
+        RaycastHit2D hit;
+        do
         {
-            Vector2 footPos = new Vector2(col.bounds.center.x, col.bounds.min.y);
-            RaycastHit2D hit = Physics2D.Raycast(footPos, Vector2.down, 0.2f, groundLayer);
-
-            Debug.DrawRay(footPos, Vector2.down * 0.2f, Color.red);
-
-            if (hit.collider != null)
-                hasLanded = true;
-
-            yield return null;
-        }
-
-        // 落地
-        rb.gravityScale = 0;
-        rb.linearVelocity = Vector2.zero;
-
+            yield return new WaitForFixedUpdate();
+            hit = Physics2D.Raycast(col.bounds.center, Vector2.down,
+                col.bounds.extents.y + Mathf.Min(0.04f, groundCheckDistance), groundLayer);
+        } while (!hit.collider || rb.linearVelocity.y > 0.01f);
+        hasLanded = true;
+        groundY = hit.point.y;
+        walkDirection = Evacuation.Begin(rb, col, visual);
+        visual.flipX = direction > 0;
         anim.SetBool("catJump", false);
         anim.SetBool("catLand", true);
         yield return new WaitForSeconds(0.25f);
 
         anim.SetBool("catLand", false);
+        visual.flipX = walkDirection > 0;
         anim.SetBool("catWalk", true);
-
-        // ★★★ 落地後隨機決定向左或向右（-1 or 1）
-        walkDirection = Random.value < 0.5f ? -1 : 1;
 
         isJumping = false;
     }
 
+    public void JumpFromSill(float height)
+    {
+        launchHeight = height;
+        Evacuation.AlignFeet(visual, height);
+        JumpFromWindow();
+    }
+
+    public void JumpFromWindow()
+    {
+        if (!isJumping && !hasLanded) StartCoroutine(JumpOffWindow());
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("Window") && !isJumping)
-        {
-            StartCoroutine(JumpOffWindow());
-        }
+        if (other.CompareTag("Window")) JumpFromWindow();
     }
 }

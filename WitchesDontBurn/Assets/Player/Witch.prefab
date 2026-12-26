@@ -19,7 +19,7 @@ GameObject:
   - component: {fileID: 572604683817287668}
   m_Layer: 0
   m_Name: Witch
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -107,9 +107,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2231922637116271341}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 92fbca33a39e8f84bac9844d85b59aad, type: 3}
+  m_Script: {fileID: 11500000, guid: 9d31039c408f4184eb0f60de029386b2, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerInputHandler
+  m_EditorClassIdentifier: Assembly-CSharp::WitchController
+  maxPourDistance: 10
+  nearFarThreshold: 5
+  maxInteractDistance: 3
 --- !u!114 &5137721694952042744
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -119,21 +122,30 @@ MonoBehaviour:
   m_GameObject: {fileID: 2231922637116271341}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 06f48e885d7089045a15fcee0b9f1a0f, type: 3}
+  m_Script: {fileID: 11500000, guid: 62eb603a91827904bba932506771f103, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CharacterController
-  maxMoveSpeed: 8
-  acceleration: 3
-  moveSpeed: 0
-  maxWaterCapacity: 6
-  currentWater: 3
-  waterProjectilePrefab: {fileID: 428952925811999950, guid: 1b79dfd0102a0e045ab2fca88541a295, type: 3}
-  shootOrigin: {fileID: 5040298985883225698}
-  shootSpeed: 10
-  shootCooldown: 0.3
-  isCarryingNPC: 0
-  npcOnWindow: {fileID: 0}
-  npcPrefabToDrop: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::WitchBehavior
+  parameter:
+    animator: {fileID: 0}
+    rb: {fileID: 0}
+    moveInput: {x: 0, y: 0}
+    maxMoveSpeed: 8
+    acceleration: 3
+    moveSpeed: 0
+    maxWaterCapacity: 6
+    currentWater: 3
+    isCarryingNPC: 0
+    maxCastCount: 9
+    remainingCastCount: 9
+    castTarget: {fileID: 0}
+    carryDuration: 0
+    carryAnimation: 
+    carryingNpc: {fileID: 0}
+    groundLayer:
+      serializedVersion: 2
+      m_Bits: 8
+    magicPrefab: {fileID: 5878487887854651421, guid: 7547ecfe62abca649a5d2000c9babd8f, type: 3}
+    catPrefab: {fileID: 8533443559562966914, guid: e5ce9aaae1df7f644bb6fe020f41eeff, type: 3}
 --- !u!50 &5524924833519957340
 Rigidbody2D:
   serializedVersion: 5

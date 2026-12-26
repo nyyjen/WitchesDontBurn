@@ -10,7 +10,7 @@ public class NPCfalling : MonoBehaviour
 
     [Header("Ground Check")]
     public LayerMask groundLayer;
-    public float groundCheckDistance = 0.45f;
+    public float groundCheckDistance = 0.04f;
 
     private Rigidbody2D rb;
     private CapsuleCollider2D col;
@@ -27,9 +27,9 @@ public class NPCfalling : MonoBehaviour
         rb.gravityScale = 0;       // 平常不掉
     }
 
-    private void OnTriggerEnter2D(Collider2D other)
+    public void ForceJump()
     {
-        if (other.CompareTag("Window") && !isJumping)
+        if (!isJumping && !hasLanded)
         {
             StartCoroutine(JumpOffWindow());
         }
@@ -40,30 +40,29 @@ public class NPCfalling : MonoBehaviour
         isJumping = true;
         hasLanded = false;
 
-        yield return new WaitForSeconds(0.05f);
-
-        // 啟動重力，給予初速
+        var sprite = GetComponent<SpriteRenderer>();
+        Evacuation.FitContact(col, sprite);
+        int direction = Evacuation.LaunchDirection(rb.position, .75f);
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         rb.gravityScale = fallGravity;
-        rb.linearVelocity = new Vector2(-horizontalJumpSpeed, verticalJumpSpeed);
+        // A slip has no upward impulse. Keep a little outward motion off the sill.
+        rb.linearVelocity = new Vector2(direction * horizontalJumpSpeed * .3f, 0f);
 
-        // ---- 落地偵測 ----
-        while (!hasLanded)
+        RaycastHit2D hit;
+        do
         {
-            Vector2 footPos = new Vector2(col.bounds.center.x, col.bounds.min.y);
-            RaycastHit2D hit = Physics2D.Raycast(footPos, Vector2.down, groundCheckDistance, groundLayer);
-
-            Debug.DrawRay(footPos, Vector2.down * groundCheckDistance, Color.yellow);
-
-            if (hit.collider != null)
-                hasLanded = true;
-
-            yield return null;
-        }
-
-        // ---- 落地後停止 ----
-        rb.gravityScale = 0;
-        rb.linearVelocity = Vector2.zero;
-
+            yield return new WaitForFixedUpdate();
+            hit = Physics2D.Raycast(col.bounds.center, Vector2.down,
+                col.bounds.extents.y + groundCheckDistance, groundLayer);
+        } while (!hit.collider || rb.linearVelocity.y > 0.01f);
+        hasLanded = true;
         isJumping = false;
+
+        // Trigger Injured State
+        NPCBehaviour npc = GetComponent<NPCBehaviour>();
+        if (npc != null)
+        {
+            npc.SetInjured(hit.point.y);
+        }
     }
 }

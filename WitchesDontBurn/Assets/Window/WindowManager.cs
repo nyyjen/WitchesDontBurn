@@ -1,6 +1,4 @@
 using UnityEngine;
-using System.Collections.Generic;
-using Unity.VisualScripting;
 
 
 
@@ -14,14 +12,13 @@ public class WindowManager : MonoBehaviour
 
 
     private GameObject[] WindowList;
-    private List<GameObject> NPCs;
 
     private int numBurntWindows = 0;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        WindowList = GameObject.FindGameObjectsWithTag("Window");
-        NPCs = new List<GameObject>();
+        WindowList = System.Array.FindAll(GameObject.FindGameObjectsWithTag("Window"),
+            obj => obj.GetComponent<WindowBehaviour>() != null);
 
     }
 
@@ -37,17 +34,17 @@ public class WindowManager : MonoBehaviour
 
         foreach(GameObject obj in WindowList)
         {
+            if (!obj) continue;
             WindowBehaviour w = obj.GetComponent<WindowBehaviour>();
 
             if( w )
             {
-                if( w.HasBurntDown() )
+                if( w.HasBurntDown() && !w.IsBurnt() )
                 {
                     w.SetBurntWindow();
-                    //NPCs.Remove(obj);
                     numBurntWindows++;
                     //decrease player points
-                    Debug.Log(numBurntWindows);
+                    Debug.Log($"Num Burnt Windows: {numBurntWindows}");
                 }
             }
         }
@@ -55,53 +52,53 @@ public class WindowManager : MonoBehaviour
 
     public bool IsGameOver()
     {
-        return WindowList.Length == numBurntWindows;
+        return WindowList != null && WindowList.Length > 0 && WindowList.Length == numBurntWindows;
     }
 
     void CreateFireEvent()
     {
         eventTimer = 0.0f;
 
-        int nextWindowIndex = Random.Range(0, WindowList.GetLength(0));
+        if (WindowList.Length == 0) return;
+        var obj = WindowList[Random.Range(0, WindowList.Length)];
+        if (!obj || !obj.TryGetComponent<WindowBehaviour>(out var w)
+            || w.IsOnFire() || w.IsBurnt() || w.HasBurntDown()) return;
 
-        WindowBehaviour w = WindowList[nextWindowIndex].GetComponent<WindowBehaviour>();
+        if (!w.currentNPC)
+        {
+            if (Random.Range(0, 2) == 1) SpawnPet(obj);
+            else SpawnHuman(obj);
+        }
+        w.StartFire();
+    }
 
-        // find available window
-            if(w != null)
-            {
-                if( w.IsOnFire() == false && w.HasBurntDown() == false )
-                {
-
-                    if( Random.Range(0, 2) == 1)
-                    {
-                        SpawnPet(w.gameObject);
-                        
-                    }
-                    else
-                    {
-                        SpawnHuman(w.gameObject);
-                    }
-
-                    w.StartFire();
-             
-                }
-            }
-            else
-            {
-                if( numBurntWindows != WindowList.Length)
-                {
-                    CreateFireEvent();
-                }    
-            }
-            
-        }  
-
-
-        public void SpawnHuman(GameObject obj)
+    public void SpawnHuman(GameObject obj)
     {
           int index = Random.Range(0, CharacterList.GetLength(0));
           GameObject eventHuman = Instantiate(CharacterList[index], obj.transform.position, obj.transform.rotation);
-          NPCs.Add( eventHuman ); 
+          eventHuman.transform.SetParent(obj.transform); // Set parent to window
+          
+          // Ensure components exist
+          EnsureNPCComponents(eventHuman, false);
+
+          // Link NPC and Window
+          NPCBehaviour npc = eventHuman.GetComponent<NPCBehaviour>();
+          // Fallback search is now less critical if EnsureNPCComponents works, but good to keep
+          if (npc == null) npc = eventHuman.GetComponentInChildren<NPCBehaviour>(true);
+
+          WindowBehaviour window = obj.GetComponent<WindowBehaviour>();
+          
+          if (npc != null && window != null)
+          {
+              npc.SetWindow(obj);
+              window.SetNPC(npc);
+              Debug.Log($"[WindowManager] Spawned Human {eventHuman.name} on {obj.name}.");
+          }
+          else
+          {
+              Debug.LogError($"[WindowManager] Failed to link Human {eventHuman.name}. NPC: {npc}, Window: {window}");
+          }
+          
           Debug.Log(CharacterList.Length);
     }   
 
@@ -109,13 +106,70 @@ public class WindowManager : MonoBehaviour
     {
           int index = Random.Range(0, AnimalList.GetLength(0));
           GameObject eventPet = Instantiate(AnimalList[index], obj.transform.position, obj.transform.rotation);
-          NPCs.Add( eventPet ); 
+          eventPet.transform.SetParent(obj.transform); // Set parent to window
+          
+          // Ensure components exist
+          EnsureNPCComponents(eventPet, true);
+
+          // Link NPC and Window
+          NPCBehaviour npc = eventPet.GetComponent<NPCBehaviour>();
+          if (npc == null) npc = eventPet.GetComponentInChildren<NPCBehaviour>(true);
+
+          WindowBehaviour window = obj.GetComponent<WindowBehaviour>();
+          
+          if (npc != null && window != null)
+          {
+              npc.SetWindow(obj);
+              window.SetNPC(npc);
+              Debug.Log($"[WindowManager] Spawned Pet {eventPet.name} on {obj.name}.");
+          }
+          else
+          {
+              Debug.LogError($"[WindowManager] Failed to link Pet {eventPet.name}. NPC: {npc}, Window: {window}");
+          }
+          
           Debug.Log(AnimalList.Length);
-    }   
+    }
+
+    private void EnsureNPCComponents(GameObject npcObj, bool isPet)
+    {
+        // 1. Rigidbody2D
+        Rigidbody2D rb = npcObj.GetComponent<Rigidbody2D>();
+        if (rb == null)
+        {
+            rb = npcObj.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 0;
+            rb.freezeRotation = true;
+            Debug.Log($"[WindowManager] Added Rigidbody2D to {npcObj.name}");
+        }
+
+        // 2. CapsuleCollider2D
+        CapsuleCollider2D col = npcObj.GetComponent<CapsuleCollider2D>();
+        if (col == null)
+        {
+            col = npcObj.AddComponent<CapsuleCollider2D>();
+            col.isTrigger = false; // Must be false for physics collision with ground (SetInjured uses gravity)
+            // Let's set a reasonable size
+            col.size = new Vector2(0.5f, 1.0f);
+            Debug.Log($"[WindowManager] Added CapsuleCollider2D to {npcObj.name}");
+        }
+
+        // 3. NPCfalling
+        NPCfalling falling = npcObj.GetComponent<NPCfalling>();
+        if (falling == null)
+        {
+            falling = npcObj.AddComponent<NPCfalling>();
+            // Set default values if needed, but public fields usually have defaults
+            falling.groundLayer = LayerMask.GetMask("Ground"); // Try to set a default layer
+            if (falling.groundLayer == 0) falling.groundLayer = -1; // Everything if mask not found
+            Debug.Log($"[WindowManager] Added NPCfalling to {npcObj.name}");
+        }
+        // Disable it by default so it doesn't trigger "JumpOffWindow" immediately upon spawning in the window trigger
+        falling.enabled = false;
+
+        // 4. NPCBehaviour
+        NPCBehaviour behaviour = npcObj.GetComponent<NPCBehaviour>();
+        if (!behaviour) behaviour = npcObj.AddComponent<NPCBehaviour>();
+        behaviour.Configure(isPet);
+    }
 }
-
-
-
-
-
-
