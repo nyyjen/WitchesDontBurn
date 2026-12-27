@@ -1,0 +1,26 @@
+FLOW 0.93 start at (633.50, 168.95) resolution 960x540
+FLOW 2.31 ROUND 0 t=0 waiting=0 burnt=0
+FLOW 3.49 ROUND 0 t=10 waiting=4 burnt=5
+FLOW 4.75 ROUND 0 t=20 waiting=3 burnt=13
+FLOW 5.99 ROUND 0 t=30 waiting=3 burnt=18
+FLOW 7.24 ROUND 0 t=40 waiting=1 burnt=23
+FLOW 8.49 ROUND 0 t=50 waiting=2 burnt=26
+FLOW 9.74 ROUND 0 t=60 waiting=1 burnt=29
+FLOW 10.00 END 0 t=62.07817 lastSpawn=57.07692 lastWaiting=61.57524 tail=0.5029259 gap=0.9929217 events=30 burnt=30
+FLOW 10.71 ROUND 1 t=0 waiting=0 burnt=0
+FLOW 11.87 ROUND 1 t=10 waiting=4 burnt=5
+FLOW 13.12 ROUND 1 t=20 waiting=4 burnt=12
+FLOW 14.37 ROUND 1 t=30 waiting=1 burnt=18
+FLOW 15.62 ROUND 1 t=40 waiting=0 burnt=21
+FLOW 16.87 ROUND 1 t=50 waiting=1 burnt=24
+FLOW 18.12 ROUND 1 t=60 waiting=2 burnt=26
+FLOW 19.25 END 1 t=69.05244 lastSpawn=64.0521 lastWaiting=68.55057 tail=0.5018768 gap=0.9967803 events=30 burnt=30
+FLOW 19.95 ROUND 2 t=0 waiting=0 burnt=0
+FLOW 21.11 ROUND 2 t=10 waiting=4 burnt=3
+FLOW 22.36 ROUND 2 t=20 waiting=3 burnt=12
+FLOW 23.61 ROUND 2 t=30 waiting=1 burnt=18
+FLOW 24.86 ROUND 2 t=40 waiting=1 burnt=21
+FLOW 26.11 ROUND 2 t=50 waiting=1 burnt=24
+FLOW 27.36 ROUND 2 t=60 waiting=1 burnt=26
+FLOW 28.61 ROUND 2 t=70 waiting=1 burnt=29
+FLOW 28.87 END 2 t=72.05551 lastSpawn=67.05652 lastWaiting=71.55403 tail=0.5014801 gap=1.000277 events=30 burnt=30

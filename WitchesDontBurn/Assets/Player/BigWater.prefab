@@ -31,7 +31,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.006214142, y: -0.013618542, z: 0.00008463703, w: 0.99988794}
   m_LocalPosition: {x: -0.0916, y: -0.0542, z: -0.0015}
-  m_LocalScale: {x: 1.002624, y: 0.92497045, z: 2.5460238}
+  m_LocalScale: {x: 0.30997617, y: 0.29286959, z: 2.5460238}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -129,7 +129,7 @@ CapsuleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: -0.00000032812906}
-  m_Size: {x: 0.9999998, y: 1.9975175}
+  m_Size: {x: 3.23451891, y: 6.30876249}
   m_Direction: 0
 --- !u!50 &8468384478485214089
 Rigidbody2D:

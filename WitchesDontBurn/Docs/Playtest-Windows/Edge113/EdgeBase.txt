@@ -1,0 +1,26 @@
+FLOW 2.34 start at (633.50, 168.95) resolution 960x540
+FLOW 3.72 COL leftWall Center: (-8.36, -0.05, 0.00), Extents: (0.61, 4.59, 0.00) (-2.58, 4.09)
+FLOW 3.72 COL rightWall Center: (7.96, -0.05, 0.00), Extents: (0.61, 4.59, 0.00) (-2.58, 4.09)
+FLOW 3.72 COL ground Center: (-0.46, -5.21, 0.00), Extents: (7.69, 0.33, 0.00) (4.50, -0.17)
+FLOW 3.72 COL wall (4) Center: (-0.46, 4.24, 0.00), Extents: (7.69, 0.33, 0.00) (4.50, -0.17)
+FLOW 3.72 COL Witch Center: (0.00, 0.00, 0.00), Extents: (0.07, 0.10, 0.00) (0.00, 0.00)
+FLOW 9.11 EDGE D (7.27, 0.00) A -> (6.20, 0.00) move=(-1.00, 0.00) v=(-2.55, 0.00) state=True ok=True
+FLOW 14.60 EDGE RightArrow (7.27, 0.00) LeftArrow -> (6.18, 0.00) move=(-1.00, 0.00) v=(-2.55, 0.00) state=True ok=True
+FLOW 20.55 EDGE D,W (7.27, 3.82) A -> (6.22, 3.81) move=(-1.00, 0.00) v=(-2.55, 0.00) state=True ok=True
+FLOW 26.50 EDGE D,S (11.12, -8.54) A -> (10.02, -8.54) move=(-1.00, 0.00) v=(-2.55, 0.00) state=True ok=True
+FLOW 32.45 EDGE A,S (-7.35, -25.92) D -> (-6.28, -25.92) move=(1.00, 0.00) v=(2.55, 0.00) state=True ok=True
+FLOW 38.40 EDGE A,W (-23.60, -8.60) D -> (-22.50, -8.60) move=(1.00, 0.00) v=(2.55, 0.00) state=True ok=True
+FLOW 43.89 EDGE D (2.06, -8.60) A -> (0.99, -8.60) move=(-1.00, 0.00) v=(-2.55, 0.00) state=True ok=True
+FLOW 43.99 STUCK 0
+FLOW 46.34 PASS initial fire=True water=3 fly=True pos=(0.63, 0.06, 0.00) spray=False
+FLOW 46.68 PASS rescue fire=True water=3 fly=False pos=(0.63, 0.06, 0.00) spray=False
+FLOW 48.78 PASS drop fire=True water=3 fly=True pos=(0.63, -3.89, 0.00) spray=False
+FLOW 49.03 PASS charging fire=True water=3 fly=True pos=(0.63, -3.89, 0.00) spray=False
+FLOW 49.46 PASS offset empty fire=False water=2 fly=False pos=(0.63, -3.89, 0.00) spray=True
+FLOW 50.55 PASS no repeat fire=False water=2 fly=True pos=(0.63, -3.89, 0.00) spray=False
+FLOW 51.33 PASS miss fire=False water=2 fly=False pos=(0.63, -3.89, 0.00) spray=True
+FLOW 53.14 PASS occupied fire=False water=1 fly=False pos=(0.63, -3.89, 0.00) spray=True
+FLOW 54.71 PASS last far fire=False water=0 fly=False pos=(0.63, -3.89, 0.00) spray=True
+FLOW 56.33 PASS dry fire=False water=0 fly=True pos=(0.63, -3.89, 0.00) spray=False
+FLOW 57.35 PASS range fire=False water=3 fly=False pos=(6.00, 0.00, 0.00) spray=True
+FLOW 58.25 DONE 0

@@ -61,8 +61,26 @@ public class WindowManager : MonoBehaviour
 
         if (WindowList.Length == 0) return;
         var obj = WindowList[Random.Range(0, WindowList.Length)];
-        if (!obj || !obj.TryGetComponent<WindowBehaviour>(out var w)
-            || w.IsOnFire() || w.IsBurnt() || w.HasBurntDown()) return;
+        if (!Available(obj))
+        {
+            // Keep the original pacing while someone is waiting. When no one is
+            // left to rescue, don't spend the last seconds picking burnt windows.
+            foreach (var candidate in WindowList)
+            {
+                if (!candidate || !candidate.TryGetComponent<WindowBehaviour>(out var window)) continue;
+                if (window.currentNPC && window.currentNPC.isActiveAndEnabled) return;
+            }
+
+            int choices = 0;
+            foreach (var candidate in WindowList)
+            {
+                if (!Available(candidate)) continue;
+                choices++;
+                if (Random.Range(0, choices) == 0) obj = candidate;
+            }
+            if (choices == 0) return;
+        }
+        var w = obj.GetComponent<WindowBehaviour>();
 
         if (!w.currentNPC)
         {
@@ -70,6 +88,12 @@ public class WindowManager : MonoBehaviour
             else SpawnHuman(obj);
         }
         w.StartFire();
+    }
+
+    private static bool Available(GameObject obj)
+    {
+        return obj && obj.TryGetComponent<WindowBehaviour>(out var w)
+            && !w.IsOnFire() && !w.IsBurnt() && !w.HasBurntDown();
     }
 
     public void SpawnHuman(GameObject obj)

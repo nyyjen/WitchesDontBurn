@@ -94,3 +94,14 @@ Unity 6000.2.7f2 測試副本從 StartMenu 的 Play 綁定方法進入 playerTes
 3. [直接瞄準有居民的火窗](Docs/Playtest-Windows/Water112/occupied.png)，滅火不搬人。剩 1 格時[遠射](Docs/Playtest-Windows/Water112/far.png) 成功，水量變 0。沒水不能噴，超距離目標仍燃燒。
 
 自動化重跑請用獨立副本，將 [測試程式](Docs/Playtest-Windows/Water112/RunFlow.cs.txt) 複製為 Assets/RunFlow.cs，Unity 6000.2.7f2 建置 Windows x64，執行 BroomPatrol.exe -flow -screen-fullscreen 0 -screen-width 960 -screen-height 540。測試用 Input System 虛擬裝置點選開始、按鍵及移動滑鼠。固定起火、居民、起始站位與水量，關閉隨機生火，不直接呼叫救援或噴水函式。[11 項檢查通過](Docs/Playtest-Windows/Water112/result.txt)，程式退出碼 0。截圖取自相機，不含疊加 HUD。Wwise 混音有訊號，仍待前景實體滑鼠及個別音效驗收。退出日誌另有 ComputeBuffer 回收警告。正式建置排除測試程式。
+
+## 1.1.3 候選版　邊界、救援節奏、補水與視窗
+
+- [舊版座標](Docs/Playtest-Windows/Edge113/EdgeBase.txt) 顯示在半空按 D 到右牆後按 A 可返回，但 D＋S 會穿過地板和右牆間的縫隙，到達 (11.12, -8.54)。此時按 A 仍在畫面下方。舊測試的 ok 只表示能反向，未檢查是否越界。新版延伸碰撞區使四角相接，並為掃帚保留離地距離。沒有改行人地面、移速或按鍵。
+- [800×600 測試](Docs/Playtest-Windows/Edge113/EdgeFinal.txt) 從選單進場，按 D 或右箭頭 6.2 秒，放開後按 A 或左箭頭 0.85 秒。四角各暫停並恢復再反向，另測沿地面靠右後左移、變貓後移動、搬運落地與 11 項噴水救援檢查。可看[左上](Docs/Playtest-Windows/Edge113/top-left.png)、[右上](Docs/Playtest-Windows/Edge113/top-right.png)、[左下](Docs/Playtest-Windows/Edge113/bottom-left.png)、[右下](Docs/Playtest-Windows/Edge113/bottom-right.png)。
+- 實際設定為每局 120 秒或 30 扇窗全燒毀即結算。原本每秒可能抽到無效窗而跳過，即使無人可救。現在只在無人等待且抽到無效窗時，從可用窗均勻補選，不重開燒毀窗。未新增重生規則。
+- 獨立 Windows 測試以相同種子 501–503、8 倍遊戲時間、不救援，經 R 重玩三局。對照組用測試開關還原舊版抽空即返回。[對照組](Docs/Playtest-Windows/Edge113/legacy.txt) 結尾無人秒數 0.50、38.43、8.86。[修正組](Docs/Playtest-Windows/Edge113/fixed.txt) 第 62.08、69.05、72.06 秒全燒毀結算，結尾各約 0.50 秒。這是無操作測試，不能推算玩家平均局長。正式包不含對照開關。
+- [原水瓶](Docs/Playtest-Windows/Edge113/before-bottles.png) 與[調整後](Docs/Playtest-Windows/Edge113/bottles.png)。兩種貼圖顯示寬高皆為 0.4309 × 0.5213，大水瓶碰撞尺寸反向補償，維持補水 3 與 1。
+- Windows 開啟 Resizable Window，保留內建 Alt+Enter。尚待前景測試標題列最大化、還原及全螢幕切換後的瞄準與 HUD。相機截圖不含疊加 HUD，4:3 上下留邊可見掉落物。兩個早期測試程序輸出結果後退出停滯，已單獨停止。800×600 最終測試正常退出，仍有 ComputeBuffer 回收警告。
+- [重跑腳本](Docs/Playtest-Windows/Edge113/RunFlow.cs.txt) 放至隔離副本 Assets/RunFlow.cs，Windows x64 建置後用 -flow -screen-fullscreen 0 -screen-width 800 -screen-height 600。加 -round 跑三局不救援，重跑腳本預設 4 倍速，測量使用遊戲時間。採 Unity Input System 虛擬裝置及固定起火測例，未控制使用者桌面。
+- [1280×720](Docs/Playtest-Windows/Edge113/Wide113.txt) 再測通過，沿地面 D 到右牆再按 A，橫座標從 7.27 回到 6.20。[右下角畫面](Docs/Playtest-Windows/Edge113/wide.png)。

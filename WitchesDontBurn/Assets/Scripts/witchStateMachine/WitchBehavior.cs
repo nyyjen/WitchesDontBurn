@@ -92,6 +92,19 @@ public class WitchBehavior : MonoBehaviour
         }
     }
 
+    private void FixedUpdate()
+    {
+        // The broom extends below the small body collider. Leave room for it
+        // without moving the pavement used by pedestrians and the ambulance.
+        const float clearance = .7f;
+        var body = parameter.rb;
+        if (!body || body.linearVelocity.y >= 0) return;
+        float step = -body.linearVelocity.y * Time.fixedDeltaTime;
+        var floor = Physics2D.Raycast(body.position, Vector2.down, clearance + step, parameter.groundLayer);
+        if (floor.collider)
+            body.linearVelocityY = -Mathf.Max(0, floor.distance - clearance) / Time.fixedDeltaTime;
+    }
+
     public void Face(float horizontal)
     {
         if (Mathf.Abs(horizontal) < 0.001f) return;

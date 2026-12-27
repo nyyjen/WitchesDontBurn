@@ -743,7 +743,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 15.373217, y: 0.65715337}
+  m_Size: {x: 16.4, y: 0.65715337}
   m_EdgeRadius: 0
 --- !u!1 &639549400
 GameObject:
@@ -1198,7 +1198,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.2206492, y: 9.175593}
+  m_Size: {x: 1.2206492, y: 10.2}
   m_EdgeRadius: 0
 --- !u!1 &805912117
 GameObject:
@@ -1276,7 +1276,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 15.373217, y: 0.65715337}
+  m_Size: {x: 16.4, y: 0.65715337}
   m_EdgeRadius: 0
 --- !u!1 &865300205
 GameObject:
@@ -2074,7 +2074,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.2206492, y: 9.175593}
+  m_Size: {x: 1.2206492, y: 10.2}
   m_EdgeRadius: 0
 --- !u!1 &1743261434
 GameObject:

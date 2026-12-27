@@ -1,0 +1,146 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UI;
+using System.Collections;
+using System.Linq;
+using System.IO;
+public class RunFlow:MonoBehaviour{
+ [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+ static void Begin(){if(!System.Environment.GetCommandLineArgs().Contains("-flow"))return;
+ var obj=new GameObject("Flow");DontDestroyOnLoad(obj);obj.AddComponent<RunFlow>();}
+ Mouse m;Keyboard k;string dir;float epoch;bool recording;
+ void Update(){if(Time.realtimeSinceStartup>230)Application.Quit(4);}
+ void Log(string s){Debug.Log("FLOW "+(Time.realtimeSinceStartup-epoch).ToString("F2")+" "+s);}
+ void MouseAt(Vector2 v,ushort bits=0){InputSystem.QueueStateEvent(m,new MouseState{position=v,buttons=bits});}
+ void KeyDown(params Key[] keys){InputSystem.QueueStateEvent(k,new KeyboardState(keys));}
+ void Snap(string label){
+ var cam=Camera.main;
+ if(cam){
+ var rt=RenderTexture.GetTemporary(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);var old=RenderTexture.active;
+ cam.targetTexture=rt; Canvas.ForceUpdateCanvases();cam.Render();RenderTexture.active=rt;
+ var tex=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);tex.Apply();File.WriteAllBytes(Path.Combine(dir,label+".png"),tex.EncodeToPNG());Destroy(tex);
+ cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);}
+
+ AkSoundEngine.GetState("MusicState",out uint state);
+ var window=FindObjectsByType<WindowBehaviour>(FindObjectsSortMode.None);
+ var w=FindFirstObjectByType<WitchBehavior>();
+ Log(label+" scene="+SceneManager.GetActiveScene().name+" state="+state+" music="+(GameManager.MusicPlayingId==0?0:AkSoundEngine.GetEventIDFromPlayingID(GameManager.MusicPlayingId))+" burnt="+window.Count(x=>x.IsBurnt())+"/"+window.Length+" time="+Time.timeSinceLevelLoad+" ui="+FindObjectsByType<Canvas>(FindObjectsSortMode.None).Length+(w?" pos="+w.transform.position+" water="+w.parameter.currentWater+" casts="+w.parameter.remainingCastCount+" carry="+w.parameter.isCarryingNPC:""));
+ }
+ IEnumerator Start(){
+ dir=Path.GetFullPath(Path.Combine(Application.dataPath,"..","captures"));Directory.CreateDirectory(dir);
+ Application.runInBackground=true;Application.targetFrameRate=60;
+ InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+ m=InputSystem.AddDevice<Mouse>();k=InputSystem.AddDevice<Keyboard>();InputSystem.actions.devices=new InputDevice[]{m,k};
+ yield return new WaitForSecondsRealtime(.6f);epoch=Time.realtimeSinceStartup;
+ var result=AkSoundEngine.StartOutputCapture(Path.Combine(dir,"mix.wav"));Log("capture "+result);recording=result==AKRESULT.AK_Success;
+ Snap("00-menu");yield return new WaitForSecondsRealtime(.4f);
+ var button=GameObject.Find("Btn_StartGame").GetComponent<Button>();
+ var rt=(RectTransform)button.transform;
+ var canvas=button.GetComponentInParent<Canvas>();
+ var pt=RectTransformUtility.WorldToScreenPoint(canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera,rt.TransformPoint(rt.rect.center));
+ Log("start at "+pt+" resolution "+Screen.width+"x"+Screen.height);MouseAt(pt);yield return new WaitForSecondsRealtime(.6f);Snap("01-hover");
+ MouseAt(pt,1);yield return new WaitForSecondsRealtime(.15f);MouseAt(pt);
+ yield return new WaitForSecondsRealtime(.6f);
+
+ var w=FindFirstObjectByType<WitchBehavior>();var wm=FindFirstObjectByType<WindowManager>();
+ if(!w){Log("FAIL menu");Application.Quit(3);yield break;}
+
+ if(System.Environment.GetCommandLineArgs().Contains("-round")){
+ for(int level=0;level<3;level++){
+ UnityEngine.Random.InitState(501+level);
+ Time.timeScale=4;
+ var all=FindObjectsByType<WindowBehaviour>(FindObjectsSortMode.None);
+ float last=0,lastSpawn=0,longest=0;int num=0,count=0;
+ var seen=new System.Collections.Generic.HashSet<int>();
+ while(Time.timeScale>0 && Time.timeSinceLevelLoad<125){
+ num=0;
+ foreach(var v in all) if(v.currentNPC&&v.currentNPC.isActiveAndEnabled){num++;if(seen.Add(v.currentNPC.GetInstanceID()))lastSpawn=Time.timeSinceLevelLoad;}
+ if(num>0){longest=Mathf.Max(longest,Time.timeSinceLevelLoad-last);last=Time.timeSinceLevelLoad;}
+ if(Time.timeSinceLevelLoad>=count){Log("ROUND "+level+" t="+count+" waiting="+num+" burnt="+all.Count(x=>x.IsBurnt()));count+=10;}
+ yield return null;
+ }
+ Log("END "+level+" t="+Time.timeSinceLevelLoad+" lastSpawn="+lastSpawn+" lastWaiting="+last+" tail="+(Time.timeSinceLevelLoad-last)+" gap="+longest+" events="+seen.Count+" burnt="+all.Count(x=>x.IsBurnt()));
+ if(level<2){KeyDown(Key.R);yield return new WaitForSecondsRealtime(.15f);KeyDown();yield return new WaitForSecondsRealtime(.55f);}
+ }
+ if(recording)AkSoundEngine.StopOutputCapture();Application.Quit();yield break;}
+ wm.enabled=false;
+ var spawn=w.GetComponent<WaterDrop>();
+ var big=Instantiate(spawn.BigWater,new Vector3(-1,2,0),Quaternion.identity);
+ var small=Instantiate(spawn.SmallWater,new Vector3(1,2,0),Quaternion.identity);
+ foreach(var drop in new[]{big,small}){drop.GetComponent<Rigidbody2D>().simulated=false; Log("BOTTLE "+drop.name+" "+drop.GetComponent<SpriteRenderer>().bounds.size.ToString("F4"));}
+ yield return new WaitForSeconds(.1f);Snap("bottles");Destroy(big);Destroy(small);
+
+
+ var rb=w.parameter.rb;
+ foreach(var col in FindObjectsByType<Collider2D>(FindObjectsSortMode.None))
+ if(!col.isTrigger&&(col.attachedRigidbody==rb||col.attachedRigidbody==null))Log("COL "+col.name+" "+col.bounds+" "+col.offset);
+ WaitForSeconds Delay(float t)=>new WaitForSeconds(t);
+ int stuck=0;
+ foreach(var keys in new[]{new[]{Key.D},new[]{Key.RightArrow},new[]{Key.D,Key.W},new[]{Key.D,Key.S},new[]{Key.A,Key.S},new[]{Key.A,Key.W},new[]{Key.D}}){
+ bool right=keys[0]!=Key.A;
+ Key rev=right?(keys[0]==Key.D?Key.A:Key.LeftArrow):Key.D;
+ KeyDown(keys);yield return Delay(6.2f);
+ KeyDown();yield return Delay(.14f);
+ Vector2 start=rb.position;
+ if(keys.Length>1){
+ KeyDown(Key.Escape);yield return new WaitForSecondsRealtime(.12f);KeyDown();yield return new WaitForSecondsRealtime(.12f);
+ KeyDown(Key.Escape);yield return new WaitForSecondsRealtime(.12f);KeyDown();yield return Delay(.1f);}
+ Snap("edge"+string.Join("",keys));KeyDown(rev);yield return Delay(.85f);
+ bool ok=(rb.position.x-start.x)*(right?-1:1)>.5f;
+ if(!ok||Mathf.Abs(start.x)>7.8f||Mathf.Abs(start.x)<7.1f||start.y< -4.3f||start.y>4.05f)stuck++;
+ Log("EDGE "+string.Join(",",keys)+" "+start+" "+rev+" -> "+rb.position+" move="+w.parameter.moveInput+" v="+rb.linearVelocity+" state="+w.IsFlying+" ok="+ok);
+ KeyDown();yield return Delay(.1f);
+ }
+ w.transform.position=Vector3.zero;yield return Delay(.2f);KeyDown(Key.S);yield return Delay(3.5f);KeyDown();yield return Delay(.1f);
+ KeyDown(Key.D);yield return Delay(4.5f);KeyDown();yield return Delay(.1f);
+ Vector2 curb=rb.position;KeyDown(Key.A);yield return Delay(.85f);KeyDown();yield return Delay(.1f);
+ Log("CURB "+curb+" to "+rb.position);
+ if(curb.x>7.4f||rb.position.x>curb.x-.5f)stuck++;
+ Log("STUCK "+stuck);
+ w.transform.position=Vector3.zero;yield return Delay(.25f);
+ var cw=FindObjectsByType<WindowBehaviour>(FindObjectsSortMode.None).OrderBy(x=>Vector2.Distance(x.transform.position,Vector3.zero)).First();
+ wm.SpawnHuman(cw.gameObject);cw.StartFire();yield return Delay(.2f);var aim=Camera.main.WorldToScreenPoint(cw.targetCollider.bounds.center);
+ MouseAt(aim,2);yield return Delay(.12f);MouseAt(aim);yield return Delay(.5f);KeyDown(Key.A);yield return Delay(.8f);KeyDown();
+ Log("CAST movement="+rb.position+" casts="+w.parameter.remainingCastCount+" fly="+w.IsFlying);
+ yield return Delay(.2f);w.transform.position=Vector3.zero;yield return Delay(.2f);
+  var wins=FindObjectsByType<WindowBehaviour>(FindObjectsSortMode.None).Where(x=>x!=cw&&!x.currentNPC&&!x.IsOnFire()).OrderBy(x=>Vector2.Distance(x.transform.position,new Vector2(0,-1.5f))).ToArray();
+ var a=wins.First();var far=wins.First(x=>Vector2.Distance(x.transform.position,a.transform.position)>6&&Vector2.Distance(x.transform.position,a.transform.position)<8);
+ Vector2 Pt(Vector3 v)=>Camera.main.WorldToScreenPoint(v);
+ var hit=Pt(a.targetCollider.bounds.center);
+ var offset=Pt(a.transform.position+Vector3.up*1.15f);
+ w.transform.position=a.transform.position+Vector3.up*1.6f;
+ yield return T(.2f);
+ far.StartFire();var fp=Pt(far.WaterImpact);
+ w.parameter.currentWater=1;
+ MouseAt(fp,1);yield return T(.7f);Log("isolated last water="+w.parameter.currentWater+" burning="+far.IsOnFire()+" spray="+Spray());MouseAt(fp);yield return T(.9f);
+ w.parameter.currentWater=3;
+ wm.SpawnHuman(a.gameObject);a.StartFire();
+ int fails=0;
+ bool Spray()=>w.GetComponentsInChildren<SpriteRenderer>().Any(x=>x.name=="Foam"&&x.enabled&&x.sprite);
+ void Check(string name,bool ok){Log((ok?"PASS ":"FAIL ")+name+" fire="+a.IsOnFire()+" water="+w.parameter.currentWater+" fly="+w.IsFlying+" pos="+w.transform.position+" spray="+Spray());if(!ok) fails++;}
+ WaitForSeconds T(float s)=>new WaitForSeconds(s);
+ yield return T(.3f);
+ Log("aim "+a.AimDistance(Camera.main.ScreenToWorldPoint(offset))+" near="+a.transform.position+" far="+far.transform.position+" hit="+hit);
+ Check("initial",a.IsOnFire()&&w.parameter.currentWater==3);
+ MouseAt(hit,1);yield return T(.12f);MouseAt(hit);yield return T(.22f);
+ Check("rescue",w.parameter.isCarryingNPC&&!a.currentNPC&&a.IsOnFire()&&w.parameter.currentWater==3);
+ KeyDown(Key.S);float until=Time.time+3;while(Time.time<until&&!w.IsFlying)yield return T(.025f);KeyDown();yield return T(.4f);
+ Snap("drop");Check("drop",w.IsFlying&&a.IsOnFire()&&!a.currentNPC);
+ MouseAt(offset,1);yield return T(.32f);Check("charging",a.IsOnFire()&&w.parameter.currentWater==3);
+ yield return T(.37f);Snap("empty");Check("offset empty",!a.IsOnFire()&&Spray()&&w.parameter.currentWater==2);
+ yield return T(.95f);MouseAt(offset);yield return T(.2f);
+ Check("no repeat",w.parameter.currentWater==2&&w.IsFlying);
+ var miss=Pt(new Vector3(7,-3,0));
+ MouseAt(miss,1);yield return T(.72f);Snap("miss");Check("miss",Spray()&&w.parameter.currentWater==2);MouseAt(miss);yield return T(.85f);
+ var c=wins.First(x=>x!=a&&Vector2.Distance(x.transform.position,w.transform.position)<4);
+ wm.SpawnHuman(c.gameObject);c.StartFire();yield return T(.25f);
+ var p=Pt(c.WaterImpact); MouseAt(p,1);yield return T(.72f);Snap("occupied");Check("occupied",Spray()&&!c.IsOnFire()&&c.currentNPC&&w.parameter.currentWater==1);MouseAt(p);yield return T(.85f);
+ far.StartFire();p=Pt(far.WaterImpact);MouseAt(p,1);yield return T(.72f);Snap("far");Check("last far",Spray()&&!far.IsOnFire()&&w.parameter.currentWater==0);MouseAt(p);yield return T(.95f);
+ far.StartFire();MouseAt(p,1);yield return T(.72f);Check("dry",!Spray()&&far.IsOnFire()&&w.parameter.currentWater==0);MouseAt(p);
+ var distant=wins.OrderBy(x=>x.transform.position.x).First(); w.transform.position=new Vector3(6,0,0);
+ w.parameter.currentWater=3;distant.StartFire();MouseAt(p);yield return T(.3f);p=Pt(distant.WaterImpact);MouseAt(p,1);yield return T(.72f);Check("range",distant.IsOnFire()&&Spray());MouseAt(p);yield return T(.9f);
+ if(recording)AkSoundEngine.StopOutputCapture();Log("DONE "+fails);Application.Quit(fails+stuck);
+ }
+}
