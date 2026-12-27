@@ -41,6 +41,7 @@ public class WitchController : MonoBehaviour
     private void OnDisable()
     {
         moveAction?.Disable();
+        isHoldingAttack = false;
         attackAction?.Disable();
         interactAction?.Disable();
         rightClickAction?.Disable();
@@ -58,46 +59,26 @@ public class WitchController : MonoBehaviour
             return;
         }
 
-        // Left Click Logic
+        // A click and a hold share the same button. Commit the click only on release.
         if (attackAction.WasPressedThisFrame())
         {
-            // Priority 1: Interact/Carry (Immediate)
-            if (TryInteract())
-            {
-                isHoldingAttack = false;
-            }
-            else
-            {
-                // Start holding for Pour
-                isHoldingAttack = true;
-                holdTimer = 0f;
-            }
+            isHoldingAttack = true;
+            holdTimer = 0;
         }
-
-        if (attackAction.WasReleasedThisFrame())
-        {
-            isHoldingAttack = false;
-            holdTimer = 0f;
-        }
-
-        // Priority 2: Pour Water (Long Press 0.5s)
         if (isHoldingAttack)
         {
             holdTimer += Time.deltaTime;
-            if (holdTimer >= 0.5f)
+            if (holdTimer >= .5f)
             {
+                isHoldingAttack = false;
                 TryPourWater();
-                isHoldingAttack = false; // Trigger once
+            }
+            else if (attackAction.WasReleasedThisFrame())
+            {
+                isHoldingAttack = false;
+                TryInteract();
             }
         }
-
-        // Removed original interactAction check as it's now on Left Click
-        /*
-        if (interactAction.WasPressedThisFrame())
-        {
-            TryInteract();
-        }
-        */
 
         if (witchBehavior.IsFlying && rightClickAction.WasPressedThisFrame())
         {
@@ -179,40 +160,20 @@ public class WitchController : MonoBehaviour
         Vector3 mouseWorld = cam.ScreenToWorldPoint(mouseScreen);
         mouseWorld.z = 0f;
 
-        Vector3 origin = transform.position;
-        Vector2 dir = (mouseWorld - origin).normalized;
-        float distToMouse = Vector2.Distance(origin, mouseWorld);
-
-        // 1️⃣ Raycast 找窗戶 (Use RaycastAll to ignore player/obstacles)
-        RaycastHit2D[] hits = Physics2D.RaycastAll(origin, dir, distToMouse);
-        Transform targetWindow = null;
-
-        foreach (var hit in hits)
+        // Target the visible opening, even when the original collider is offset.
+        WindowBehaviour window = null;
+        float best = float.PositiveInfinity;
+        foreach (var candidate in FindObjectsByType<WindowBehaviour>(FindObjectsSortMode.None))
         {
-            if (hit.collider != null && hit.collider.CompareTag("Window"))
-            {
-                var candidate = hit.collider.GetComponentInParent<WindowBehaviour>();
-                if (!candidate || !candidate.IsOnFire() || candidate.HasBurntDown()) continue;
-                targetWindow = candidate.transform;
-                break; // Found the window
-            }
+            if (!candidate.IsOnFire() || candidate.HasBurntDown()) continue;
+            float distance = candidate.AimDistance(mouseWorld);
+            if (distance >= best) continue;
+            best = distance;
+            window = candidate;
         }
-
-        if (targetWindow == null)
-            return;
-
-        float windowDistance = Vector2.Distance(origin, targetWindow.position);
-
-        // 2️⃣ 超出最大距離 → 不澆水
-        if (windowDistance > maxPourDistance)
-        {
-            // 這裡可以播「澆不到」音效或提示
-            return;
-        }
-
-        // 3️⃣ 切狀態
-        var window = targetWindow.GetComponent<WindowBehaviour>();
-        if (!window || !window.IsOnFire() || window.HasBurntDown()) return;
+        if (!window) return;
+        float windowDistance = Vector2.Distance(transform.position, window.transform.position);
+        if (windowDistance > maxPourDistance) return;
         witchBehavior.PourTarget = window;
         if (windowDistance <= nearFarThreshold)
         {

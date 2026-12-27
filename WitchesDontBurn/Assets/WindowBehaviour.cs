@@ -162,12 +162,28 @@ public class WindowBehaviour : MonoBehaviour
         
     }
 
+    public Vector3 WaterImpact => Sill + Vector3.up * openingSize.y * .28f;
+
+    public float AimDistance(Vector2 cursor)
+    {
+        Vector2 center = (Vector2)Sill + Vector2.up * openingSize.y * .5f;
+        var delta = cursor - center;
+        if (Mathf.Abs(delta.x) <= openingSize.x * .5f + .08f &&
+            Mathf.Abs(delta.y) <= openingSize.y * .5f + .08f) return delta.sqrMagnitude;
+        return targetCollider && targetCollider.OverlapPoint(cursor) ? 2 + delta.sqrMagnitude : float.PositiveInfinity;
+    }
+
     public void SetBurntWindow()
     {
         if( sr && vfxBigFire && !isBurnt)
         {
-            sr.sprite = vfxBigFire;
-            Align();
+            // Closed windows should no longer look like active fires.
+            onFire = false;
+            sr.sprite = Opening(arched);
+            sr.color = new Color(.16f, .14f, .15f, .86f);
+            sr.transform.position = Sill;
+            sr.transform.localScale = new Vector3(openingSize.x / transform.lossyScale.x,
+                openingSize.y / (2 * transform.lossyScale.y), 1);
             isBurnt = true;
             Debug.Log("Set burnt window");
         }

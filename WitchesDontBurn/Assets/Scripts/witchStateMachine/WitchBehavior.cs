@@ -82,6 +82,7 @@ public class WitchBehavior : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale == 0) return;
         if (currentState != null)
         {
             currentState.OnUpdate();
@@ -108,5 +109,88 @@ public class WitchBehavior : MonoBehaviour
         }
         currentState = states[type];
         currentState.OnEnter();    
+    }
+    // Split the original combined frame at the nozzle. Keep the witch at her
+    // original pivot while rotating the stream towards the actual hit point.
+    private SpriteRenderer original, rider, stream, splash;
+    private readonly Dictionary<Sprite, (Sprite body, Sprite water, Sprite foam)> frames = new();
+    private WindowBehaviour spraying;
+
+    public void AimSpray(WindowBehaviour target) => spraying = target;
+
+    private SpriteRenderer Part(string partName)
+    {
+        var part = new GameObject(partName).AddComponent<SpriteRenderer>();
+        part.transform.SetParent(original.transform, false);
+        part.sharedMaterial = original.sharedMaterial;
+        part.sortingLayerID = original.sortingLayerID;
+        part.sortingOrder = original.sortingOrder;
+        return part;
+    }
+
+    private void LateUpdate()
+    {
+        if (!original) original = parameter.animator.GetComponent<SpriteRenderer>();
+        if (!original) return;
+        var frame = original.sprite;
+        bool show = spraying && frame && frame.name.StartsWith("witch_watering") && !frame.packed;
+        original.forceRenderingOff = show;
+        if (!show)
+        {
+            if (rider) rider.enabled = stream.enabled = splash.enabled = false;
+            return;
+        }
+        if (!rider)
+        {
+            rider = Part("Rider");
+            stream = Part("Spray");
+            splash = Part("Foam");
+        }
+        const float cut = 956, nozzle = 455;
+        var scale = frame.rect.width / 1368f;
+        var unit = frame.pixelsPerUnit;
+        var pivot = frame.pivot / scale;
+        bool near = frame.name.Contains("near");
+        float join = near ? 865 : 433;
+        float reach = near ? 290 : 720;
+        if (!frames.TryGetValue(frame, out var parts))
+        {
+            var body = Sprite.Create(frame.texture, new Rect(cut*scale,0,(1368-cut)*scale,800*scale),
+                new Vector2((pivot.x-cut)/(1368-cut),pivot.y/800),unit,0,SpriteMeshType.FullRect);
+            var water = Sprite.Create(frame.texture,new Rect(join*scale,0,(cut-join)*scale,800*scale),
+                new Vector2(1,nozzle/800),unit,0,SpriteMeshType.FullRect);
+            var foam = Sprite.Create(frame.texture,new Rect(0,0,(join+2)*scale,800*scale),
+                new Vector2(join/(join+2),nozzle/800),unit,0,SpriteMeshType.FullRect);
+            frames[frame] = parts = (body,water,foam);
+        }
+        rider.sprite = parts.body;
+        stream.sprite = parts.water;
+        splash.sprite = parts.foam;
+        rider.enabled = stream.enabled = splash.enabled = true;
+        var start = new Vector3(cut-pivot.x,nozzle-pivot.y,0)*scale/unit;
+        stream.transform.localPosition = start;
+        Vector2 aim = original.transform.InverseTransformPoint(spraying.WaterImpact) - start;
+
+        var length = aim.magnitude*unit/scale;
+        float thickness = Mathf.Clamp(length/reach,.5f,1);
+        float dy = -110 * thickness;
+        float dx = -Mathf.Sqrt(Mathf.Max(0,length*length-dy*dy));
+        float head = (reach - (cut-join)) * thickness;
+        float shaft = Mathf.Max(0,-dx-head);
+        stream.transform.localScale = new Vector3(shaft/(cut-join),thickness,1);
+        stream.transform.localRotation = Quaternion.Euler(0,0,Vector2.SignedAngle(new Vector2(dx,dy),aim));
+        splash.transform.localRotation = stream.transform.localRotation;
+        splash.transform.localScale = new Vector3(thickness,thickness,1);
+        splash.transform.localPosition = start + stream.transform.localRotation * (Vector3.left * shaft * scale/unit);
+    }
+
+    private void OnDestroy()
+    {
+        foreach (var parts in frames.Values)
+        {
+            Destroy(parts.body);
+            Destroy(parts.water);
+            Destroy(parts.foam);
+        }
     }
 }

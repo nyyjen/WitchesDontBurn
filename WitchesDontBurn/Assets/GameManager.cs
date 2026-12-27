@@ -1,4 +1,6 @@
 using UnityEngine;
+using TMPro;
+using UnityEngine.UI;
 
 public class GameManager : MonoBehaviour
 {
@@ -28,7 +30,7 @@ public class GameManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (finished) Time.timeScale = 1;
+        if (finished || paused) Time.timeScale = 1;
         if (ambience && ambience.data.Name == "Amb_Play" && AkSoundEngine.IsInitialized())
             ambience.Stop(100);
     }
@@ -98,7 +100,9 @@ public class GameManager : MonoBehaviour
     private WitchBehavior witch;
     private bool finished;
     private float remaining;
-    private GUIStyle label;
+    private bool paused;
+    private TextMeshProUGUI clock, supplies, card;
+    private int lastSecond = -1, lastScore = -1, lastWater = -1, lastMagic = -1, lastCalls = -1;
 
     private void Awake()
     {
@@ -112,12 +116,19 @@ public class GameManager : MonoBehaviour
         if (!windows || !witch) return;
         if (!finished)
         {
+            if (UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            {
+                paused = !paused;
+                if (paused) Sound("SFX_WaterSpray_Stop");
+                ShowCard(paused);
+                return;
+            }
+            if (paused) return;
             remaining = Mathf.Max(0, remaining - Time.deltaTime);
             if (remaining > 0 && !windows.IsGameOver()) return;
             finished = true;
             Sound("SFX_WaterSpray_Stop");
-            Time.timeScale = 0;
-            if (witch.TryGetComponent<WitchController>(out var input)) input.enabled = false;
+            ShowCard(true);
             if (AkSoundEngine.IsInitialized()) AkSoundEngine.SetState("MusicState", "MusicScore");
             return;
         }
@@ -145,33 +156,98 @@ public class GameManager : MonoBehaviour
         UnityEngine.SceneManagement.SceneManager.LoadScene(menu ? "StartMenu" : "playerTest");
     }
 
-    private void OnGUI()
+    private void StartHud()
+    {
+        var canvas = new GameObject("Patrol HUD", typeof(Canvas), typeof(CanvasScaler)).GetComponent<Canvas>();
+        canvas.transform.SetParent(transform, false);
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        var scaler = canvas.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(960,540);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        var font = Resources.Load<TMP_FontAsset>("Fonts & Materials/Knewave-Regular SDF");
+        TextMeshProUGUI Sign(string title, Vector2 anchor, Vector2 offset, Vector2 size, float tilt, float typeSize)
+        {
+            RectTransform Paper(Transform parent, string name, Vector2 pos, Vector2 dims, Color tint)
+            {
+                var image = new GameObject(name, typeof(Image)).GetComponent<Image>();
+                image.transform.SetParent(parent, false);
+                image.raycastTarget = false;
+                image.color = tint;
+                var rect = image.rectTransform;
+                rect.sizeDelta = dims;
+                rect.anchoredPosition = pos;
+                return rect;
+            }
+            Color ink = new Color32(45,34,34,255);
+            var rim = Paper(canvas.transform,title,offset,size,ink);
+            rim.anchorMin = rim.anchorMax = anchor;
+            rim.anchoredPosition = offset;
+            rim.localRotation = Quaternion.Euler(0,0,tilt);
+            Paper(rim,"Red edge",Vector2.zero,size-new Vector2(4,4),new Color32(214,65,48,255));
+            Paper(rim,"Paper",new Vector2(0,1),size-new Vector2(6,9),new Color32(255,238,194,255));
+            var text = new GameObject("Lettering",typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+            text.transform.SetParent(rim,false);
+            text.rectTransform.sizeDelta = size-new Vector2(10,6);
+            text.rectTransform.anchoredPosition = new Vector2(0,2);
+            text.font = font;
+            text.color = ink;
+            text.alignment = TextAlignmentOptions.Center;
+            text.raycastTarget = false;
+            text.fontSize = typeSize;
+            return text;
+        }
+        clock = Sign("Watch",Vector2.up,new Vector2(109,-25),new Vector2(198,34),-1,18);
+        supplies = Sign("Satchel",Vector2.one,new Vector2(-154,-25),new Vector2(290,34),.6f,16);
+        card = Sign("Round",new Vector2(.5f,.5f),Vector2.zero,new Vector2(380,154),-1,22);
+        card.transform.parent.gameObject.SetActive(false);
+    }
+
+    private Camera sceneCamera;
+    private float designHeight;
+
+    private void FitStreet()
+    {
+        if (!sceneCamera)
+        {
+            sceneCamera = Camera.main;
+            if (!sceneCamera) return;
+            designHeight = sceneCamera.orthographicSize;
+        }
+        if (sceneCamera.orthographic)
+            sceneCamera.orthographicSize = designHeight * Mathf.Max(1, (16f/9f) / sceneCamera.aspect);
+    }
+
+    private void LateUpdate()
     {
         if (!witch || !windows) return;
-        label ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-        float scale = Mathf.Min(Screen.width / 960f, Screen.height / 540f);
-        var old = GUI.matrix;
-        GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 960 * scale) / 2, 0), Quaternion.identity, Vector3.one * scale);
-        void Banner(Rect area, string text, int size)
+        if (!clock) StartHud();
+        FitStreet();
+        int seconds = Mathf.CeilToInt(remaining);
+        if (lastSecond != seconds || lastScore != score)
         {
-            var tint = GUI.color;
-            GUI.color = new Color(.06f,.13f,.18f,.94f);
-            GUI.DrawTexture(area, Texture2D.whiteTexture);
-            GUI.color = tint;
-            label.fontSize = size;
-            label.normal.textColor = new Color(1,.88f,.61f);
-            GUI.Label(area, text, label);
+            clock.text = $"<color=#B42D22>{seconds/60}:{seconds%60:00}</color>    {score} pts";
+            lastSecond = seconds;
+            lastScore = score;
         }
         var p = witch.parameter;
-        Banner(new Rect(0,0,960,28), $"TIME   {Mathf.CeilToInt(remaining)}     |     SCORE   {score}     |     WATER   {p.currentWater}     |     MAGIC   {p.remainingCastCount}     |     AMBULANCE   {maxAmbulanceCalls-currentAmbulanceCalls}", 16);
-        if (finished)
+        if (lastWater != p.currentWater || lastMagic != p.remainingCastCount || lastCalls != currentAmbulanceCalls)
         {
-            Banner(new Rect(225,175,510,185), $"ROUND OVER\nScore   {score}\n\n[R]  Replay       [Esc]  Main menu", 25);
+            lastWater = p.currentWater;
+            lastMagic = p.remainingCastCount;
+            lastCalls = currentAmbulanceCalls;
+            supplies.text = $"<color=#11687C>Water {lastWater}</color>   Magic {lastMagic}   <color=#B42D22>Medic {maxAmbulanceCalls-lastCalls}</color>";
         }
-        else if (roundSeconds - remaining < 9)
-        {
-            Banner(new Rect(0,32,303,98), "WASD   Fly     /     Space   Ambulance\nClick   Carry to ground\nHold left   Water     /     Right   Magic", 14);
-        }
-        GUI.matrix = old;
+    }
+
+    private void ShowCard(bool visible)
+    {
+        if (!clock) StartHud();
+        card.transform.parent.gameObject.SetActive(visible);
+        card.text = finished
+            ? $"<color=#B42D22><size=32>Round over!</size></color>\n{score} points\n<size=17>R   Replay      Esc   Main menu</size>"
+            : "<color=#B42D22><size=32>Paused</size></color>\n<size=18>Esc   Resume</size>";
+        Time.timeScale = visible ? 0 : 1;
+        if (witch.TryGetComponent<WitchController>(out var input)) input.enabled = !visible;
     }
 }

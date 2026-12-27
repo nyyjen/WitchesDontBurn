@@ -27,6 +27,7 @@ public class PourBigState : IState
         parameter.currentWater -= cost;
         witch.Face(window.transform.position.x - witch.transform.position.x);
         GameManager.Sound("SFX_WaterSpray_Play");
+        witch.AimSpray(window);
         window.ExtinguishFire(cost);
         parameter.animator.Play("PourBig");
         parameter.rb.linearVelocity = Vector2.zero;
@@ -43,6 +44,7 @@ public class PourBigState : IState
 
     public void OnExit()
     {
+        witch.AimSpray(null);
         GameManager.Sound("SFX_WaterSpray_Stop");
     }
 }

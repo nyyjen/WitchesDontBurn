@@ -78,3 +78,9 @@ Unity 6000.2.7f2 測試副本從 StartMenu 的 Play 綁定方法進入 playerTes
 - [四層樓軌跡逐格播放](Docs/Playtest-Windows/Trajectory/index.html) 請在本機瀏覽器開啟。以測試程式觸發四隻貓起跳、兩名居民與狗和魚缸跌落。每 0.1 秒一格，最後八個角色圖像下緣均為 -4.880。
 - Windows x64 正式組建成功，從 ZIP 解壓啟動，Wwise SDK 2023.1.9 啟動成功。音庫載入與喇叭實際播放須分別驗證。未測 Web 版。
 
+
+## 1.1.1 噴水與 HUD 回歸
+
+在 playerTest 靠近有居民的起火窗，按住左鍵 0.65 秒。舊版先進入搬運，水量仍為 3，火仍在。分開短按與長按後，同一位置按住超過半秒，水量 3 → 2、熄火且居民仍在，放開不再觸發搬運。遠距離指定火窗扣 2，另一窗不受影響，缺水不扣也不熄火。沿用每單位水削減 5 秒火勢的規則。燒毀窗改為焦黑，不能再滅火。Esc 暫停與繼續已用 Input System 測試，未更動原圖。開場說明移至遊戲介紹草稿。
+
+[近距離](Docs/Playtest-Windows/Water/spray.png) · [遠距離](Docs/Playtest-Windows/Water/far.png) · [暫停](Docs/Playtest-Windows/Water/paused.png) · [結算](Docs/Playtest-Windows/Water/roundover.png)。截圖為 Play Mode 相機輸出，含 800×600、960×540 及 1280×540。Windows 非開發版建置成功，獨立正式視窗已確認開場 HUD、短按搬運與系統輸出有訊號，仍待核對玩家實際長按與音效。未發布。
