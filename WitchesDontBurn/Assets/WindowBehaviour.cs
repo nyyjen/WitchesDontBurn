@@ -234,35 +234,14 @@ public class WindowBehaviour : MonoBehaviour
         }
     }
 
-    public void ExtinguishFire(int amount)
+    public bool ExtinguishFire()
     {
-        if (!onFire || isBurnt || HasBurntDown()) return;
-
-        // Reduce timeOnFire by 5 seconds per amount level
-        timeOnFire -= amount * 5.0f;
-
-        if (timeOnFire <= 0)
-        {
-            GameManager.Sound("SFX_FireOut");
-            timeOnFire = 0;
-            onFire = false;
-            intensityLevelUp = false;
-            hasJumped = false; // Reset jump flag
-            
-            if (sr)
-            {
-                sr.sprite = null; // Remove fire sprite
-            }
-        }
-        else if (timeOnFire < timeToFireIntensityChange)
-        {
-            // Back to Small Fire
-            intensityLevelUp = false;
-            if (sr && vfxSmallFire)
-            {
-                sr.sprite = vfxSmallFire;
-                Align();
-            }
-        }
+        if (!onFire || isBurnt || HasBurntDown()) return false;
+        ResetWindow();
+        timeOnFire = 0;
+        intensityLevelUp = false;
+        hasJumped = false;
+        GameManager.Sound("SFX_FireOut");
+        return true;
     }
 }

@@ -16,7 +16,8 @@ public class WitchController : MonoBehaviour
     public float nearFarThreshold = 5f;
 
     private float holdTimer = 0f;
-    private bool isHoldingAttack = false;
+    private bool isHoldingAttack;
+    private bool shotThisPress;
 
     private void Awake()
     {
@@ -53,6 +54,8 @@ public class WitchController : MonoBehaviour
         witchBehavior.parameter.moveInput = moveAction.ReadValue<Vector2>();
         
         if (jumpAction.WasPressedThisFrame()) TryCallAmbulance();
+        bool pressed = attackAction.IsPressed();
+        if (!pressed) shotThisPress = false;
         if (!witchBehavior.IsFlying)
         {
             isHoldingAttack = false;
@@ -60,7 +63,7 @@ public class WitchController : MonoBehaviour
         }
 
         // A click and a hold share the same button. Commit the click only on release.
-        if (attackAction.WasPressedThisFrame())
+        if (!isHoldingAttack && !shotThisPress && (pressed || attackAction.WasPressedThisFrame()))
         {
             isHoldingAttack = true;
             holdTimer = 0;
@@ -71,6 +74,7 @@ public class WitchController : MonoBehaviour
             if (holdTimer >= .5f)
             {
                 isHoldingAttack = false;
+                shotThisPress = pressed;
                 TryPourWater();
             }
             else if (attackAction.WasReleasedThisFrame())
@@ -160,28 +164,46 @@ public class WitchController : MonoBehaviour
         Vector3 mouseWorld = cam.ScreenToWorldPoint(mouseScreen);
         mouseWorld.z = 0f;
 
-        // Target the visible opening, even when the original collider is offset.
-        WindowBehaviour window = null;
-        float best = float.PositiveInfinity;
-        foreach (var candidate in FindObjectsByType<WindowBehaviour>(FindObjectsSortMode.None))
-        {
-            if (!candidate.IsOnFire() || candidate.HasBurntDown()) continue;
-            float distance = candidate.AimDistance(mouseWorld);
-            if (distance >= best) continue;
-            best = distance;
-            window = candidate;
-        }
-        if (!window) return;
-        float windowDistance = Vector2.Distance(transform.position, window.transform.position);
-        if (windowDistance > maxPourDistance) return;
+        if (witchBehavior.parameter.currentWater <= 0) return;
+        Vector3 origin = transform.position;
+        Vector3 end = origin + Vector3.ClampMagnitude(mouseWorld - origin, maxPourDistance);
+        var window = FindWaterTarget(origin, mouseWorld, end);
         witchBehavior.PourTarget = window;
-        if (windowDistance <= nearFarThreshold)
+        witchBehavior.PourPoint = window ? window.WaterImpact : end;
+        float distance = Vector2.Distance(origin, window ? window.transform.position : end);
+        witchBehavior.TransitionState(distance <= nearFarThreshold ? StateType.PourSmall : StateType.PourBig);
+    }
+
+    private WindowBehaviour FindWaterTarget(Vector2 origin, Vector2 cursor, Vector2 end)
+    {
+        bool InRange(WindowBehaviour w) => w && w.IsOnFire() && !w.HasBurntDown()
+            && Vector2.Distance(origin, w.transform.position) <= maxPourDistance;
+
+        // Prefer the selected opening over other windows along the same line.
+        WindowBehaviour direct = null, nearby = null;
+        float best = float.PositiveInfinity, radius = 2f;
+        foreach (var w in FindObjectsByType<WindowBehaviour>(FindObjectsSortMode.None))
         {
-            witchBehavior.TransitionState(StateType.PourSmall);
+            if (!InRange(w)) continue;
+            float aim = w.AimDistance(cursor);
+            if (aim < best)
+            {
+                direct = w;
+                best = aim;
+            }
+            float distance = Vector2.Distance(cursor, w.transform.position);
+            if (distance < radius)
+            {
+                nearby = w;
+                radius = distance;
+            }
         }
-        else
+        if (direct) return direct;
+        foreach (var hit in Physics2D.LinecastAll(origin, end))
         {
-            witchBehavior.TransitionState(StateType.PourBig);
+            var w = hit.collider.GetComponentInParent<WindowBehaviour>();
+            if (InRange(w)) return w;
         }
+        return nearby;
     }
 }

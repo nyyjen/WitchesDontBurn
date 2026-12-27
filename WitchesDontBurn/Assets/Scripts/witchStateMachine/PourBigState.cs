@@ -15,20 +15,8 @@ public class PourBigState : IState
 
     public void OnEnter()
     {
-        var window = witch.PourTarget;
-        witch.PourTarget = null;
-        const int cost = 2;
-        if (!window || !window.IsOnFire() || window.HasBurntDown() || parameter.currentWater < cost)
-        {
-            witch.TransitionState(StateType.Fly);
-            return;
-        }
         timer = 0f;
-        parameter.currentWater -= cost;
-        witch.Face(window.transform.position.x - witch.transform.position.x);
-        GameManager.Sound("SFX_WaterSpray_Play");
-        witch.AimSpray(window);
-        window.ExtinguishFire(cost);
+        witch.BeginSpray();
         parameter.animator.Play("PourBig");
         parameter.rb.linearVelocity = Vector2.zero;
     }
@@ -44,7 +32,6 @@ public class PourBigState : IState
 
     public void OnExit()
     {
-        witch.AimSpray(null);
-        GameManager.Sound("SFX_WaterSpray_Stop");
+        witch.EndSpray();
     }
 }

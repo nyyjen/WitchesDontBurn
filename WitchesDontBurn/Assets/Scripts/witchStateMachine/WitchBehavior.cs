@@ -114,9 +114,23 @@ public class WitchBehavior : MonoBehaviour
     // original pivot while rotating the stream towards the actual hit point.
     private SpriteRenderer original, rider, stream, splash;
     private readonly Dictionary<Sprite, (Sprite body, Sprite water, Sprite foam)> frames = new();
-    private WindowBehaviour spraying;
+    public Vector3 PourPoint { get; set; }
+    private bool spraying;
 
-    public void AimSpray(WindowBehaviour target) => spraying = target;
+    public void BeginSpray()
+    {
+        spraying = true;
+        Face(PourPoint.x - transform.position.x);
+        GameManager.Sound("SFX_WaterSpray_Play");
+        if (PourTarget && PourTarget.ExtinguishFire()) parameter.currentWater--;
+        PourTarget = null;
+    }
+
+    public void EndSpray()
+    {
+        spraying = false;
+        GameManager.Sound("SFX_WaterSpray_Stop");
+    }
 
     private SpriteRenderer Part(string partName)
     {
@@ -169,7 +183,7 @@ public class WitchBehavior : MonoBehaviour
         rider.enabled = stream.enabled = splash.enabled = true;
         var start = new Vector3(cut-pivot.x,nozzle-pivot.y,0)*scale/unit;
         stream.transform.localPosition = start;
-        Vector2 aim = original.transform.InverseTransformPoint(spraying.WaterImpact) - start;
+        Vector2 aim = original.transform.InverseTransformPoint(PourPoint) - start;
 
         var length = aim.magnitude*unit/scale;
         float thickness = Mathf.Clamp(length/reach,.5f,1);

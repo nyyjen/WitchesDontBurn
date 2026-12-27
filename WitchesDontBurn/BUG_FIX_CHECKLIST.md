@@ -84,3 +84,13 @@ Unity 6000.2.7f2 測試副本從 StartMenu 的 Play 綁定方法進入 playerTes
 在 playerTest 靠近有居民的起火窗，按住左鍵 0.65 秒。舊版先進入搬運，水量仍為 3，火仍在。分開短按與長按後，同一位置按住超過半秒，水量 3 → 2、熄火且居民仍在，放開不再觸發搬運。遠距離指定火窗扣 2，另一窗不受影響，缺水不扣也不熄火。沿用每單位水削減 5 秒火勢的規則。燒毀窗改為焦黑，不能再滅火。Esc 暫停與繼續已用 Input System 測試，未更動原圖。開場說明移至遊戲介紹草稿。
 
 [近距離](Docs/Playtest-Windows/Water/spray.png) · [遠距離](Docs/Playtest-Windows/Water/far.png) · [暫停](Docs/Playtest-Windows/Water/paused.png) · [結算](Docs/Playtest-Windows/Water/roundover.png)。截圖為 Play Mode 相機輸出，含 800×600、960×540 及 1280×540。Windows 非開發版建置成功，獨立正式視窗已確認開場 HUD、短按搬運與系統輸出有訊號，仍待核對玩家實際長按與音效。未發布。
+
+## 1.1.2 候選版　左鍵與火焰回歸
+
+1.1.1 在剩一格水時拒絕遠射，且只接受直接指到正在燃燒的窗洞或碰撞區。Windows 對照測試中，窗戶錨點上方 1.15 單位的長按沒有噴水，剩一格水時遠射也沒反應。對照 main 及 1.0 程式後，恢復半秒長按、每次按住只噴一次、近遠分界 5、最遠 10、瞄準容差 2。先看直接選中的火窗，再看射線經過的火窗，最後找游標附近的火窗。噴空可見水柱，不扣水。命中一扇燃燒窗才扣一格並熄火，取代 1.1.1 的遠射兩格與按火齡削減機制。短按、離窗和放人都不滅火，原有燒毀計時獨立運作。
+
+1. 在有居民的起火窗旁短按左鍵 0.12 秒，按 S 降到地面。[放人後窗仍燃燒](Docs/Playtest-Windows/Water112/drop.png)，水量仍為 3。
+2. 指向同一窗錨點上方 1.15 單位，長按左鍵。[空窗命中](Docs/Playtest-Windows/Water112/empty.png) 後剩 2，繼續按住不重扣。[噴空](Docs/Playtest-Windows/Water112/miss.png) 仍剩 2。
+3. [直接瞄準有居民的火窗](Docs/Playtest-Windows/Water112/occupied.png)，滅火不搬人。剩 1 格時[遠射](Docs/Playtest-Windows/Water112/far.png) 成功，水量變 0。沒水不能噴，超距離目標仍燃燒。
+
+自動化重跑請用獨立副本，將 [測試程式](Docs/Playtest-Windows/Water112/RunFlow.cs.txt) 複製為 Assets/RunFlow.cs，Unity 6000.2.7f2 建置 Windows x64，執行 BroomPatrol.exe -flow -screen-fullscreen 0 -screen-width 960 -screen-height 540。測試用 Input System 虛擬裝置點選開始、按鍵及移動滑鼠。固定起火、居民、起始站位與水量，關閉隨機生火，不直接呼叫救援或噴水函式。[11 項檢查通過](Docs/Playtest-Windows/Water112/result.txt)，程式退出碼 0。截圖取自相機，不含疊加 HUD。Wwise 混音有訊號，仍待前景實體滑鼠及個別音效驗收。退出日誌另有 ComputeBuffer 回收警告。正式建置排除測試程式。

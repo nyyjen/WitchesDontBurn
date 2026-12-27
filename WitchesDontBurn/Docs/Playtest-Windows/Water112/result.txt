@@ -1,0 +1,24 @@
+FLOW 0.00 capture AK_Success
+FLOW 1.86 00-menu scene=StartMenu state=4082046343 music=0 burnt=0/0 time=0.3466614 ui=1
+FLOW 2.26 start at (633.50, 168.95) resolution 960x540
+FLOW 2.88 01-hover scene=StartMenu state=4082046343 music=0 burnt=0/0 time=1.681995 ui=1
+FLOW 4.53 isolated last water=0 burning=False spray=True
+FLOW 5.73 aim Infinity near=(0.63, -1.54, 0.00) far=(-5.33, 0.29, 0.00) hit=(512.38, 201.30)
+FLOW 5.74 PASS initial fire=True water=3 fly=True pos=(0.63, 0.06, 0.00) spray=False
+FLOW 6.07 PASS rescue fire=True water=3 fly=False pos=(0.63, 0.06, 0.00) spray=False
+FLOW 8.16 drop scene=playerTest state=825489254 music=202194903 burnt=0/30 time=4.986552 ui=1 pos=(0.63, -3.96, 0.00) water=3 casts=9 carry=False
+FLOW 8.16 PASS drop fire=True water=3 fly=True pos=(0.63, -3.96, 0.00) spray=False
+FLOW 8.43 PASS charging fire=True water=3 fly=True pos=(0.63, -3.96, 0.00) spray=False
+FLOW 8.83 empty scene=playerTest state=825489254 music=202194903 burnt=0/30 time=5.67665 ui=1 pos=(0.63, -3.96, 0.00) water=2 casts=9 carry=False
+FLOW 8.83 PASS offset empty fire=False water=2 fly=False pos=(0.63, -3.96, 0.00) spray=True
+FLOW 9.95 PASS no repeat fire=False water=2 fly=True pos=(0.63, -3.96, 0.00) spray=False
+FLOW 10.71 miss scene=playerTest state=825489254 music=202194903 burnt=0/30 time=7.546803 ui=1 pos=(0.63, -3.96, 0.00) water=2 casts=9 carry=False
+FLOW 10.71 PASS miss fire=False water=2 fly=False pos=(0.63, -3.96, 0.00) spray=True
+FLOW 12.53 occupied scene=playerTest state=825489254 music=202194903 burnt=0/30 time=9.366889 ui=1 pos=(0.63, -3.96, 0.00) water=1 casts=9 carry=False
+FLOW 12.53 PASS occupied fire=False water=1 fly=False pos=(0.63, -3.96, 0.00) spray=True
+FLOW 14.09 far scene=playerTest state=825489254 music=202194903 burnt=0/30 time=10.93705 ui=1 pos=(0.63, -3.96, 0.00) water=0 casts=9 carry=False
+FLOW 14.09 PASS last far fire=False water=0 fly=False pos=(0.63, -3.96, 0.00) spray=True
+FLOW 15.73 PASS dry fire=False water=0 fly=True pos=(0.63, -3.96, 0.00) spray=False
+FLOW 16.75 PASS range fire=False water=3 fly=False pos=(6.00, 0.00, 0.00) spray=True
+FLOW 17.65 DONE 0
+WwiseUnity: Sound engine terminated successfully.
