@@ -1,0 +1,173 @@
+[phone]
+GL WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+Graphics diagnostic Hidden/CoreSRP/CoreCopy shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+Graphics diagnostic Hidden/Universal/HDRDebugView shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+Profile phone {"x":75.328125,"y":0,"width":693.328125,"height":390}
+Dimensions menu [1040,585,693,390,2,844,390,null]
+SNAP menu menu lit 572 audio peak 0 music [] starts []
+Dimensions fullmenu [1040,585,693,390,2,844,390,"HTML"]
+SNAP fullmenu menu lit 576 audio peak 0 music [] starts []
+Dimensions activated [1040,585,693,390,2,844,390,null]
+SNAP activated menu lit 573 audio peak 0.1266 music [9.868] starts [[9.868,false],[9.868,true]]
+Dimensions start [1040,585,693,390,2,844,390,null]
+SNAP start play lit 576 audio peak 0.0076 music [] starts [[0.232,false],[0.232,false],[29.095,false],[29.095,true],[1.579,true],[1.579,false]]
+music true [[9.868,false],[9.868,true],[29.095,false],[29.095,true],[78.391,false],[78.391,true]] peak 0.059948939830064774
+SNAP paused paused lit 576 audio peak 0.1442 music [78.391] starts [[78.391,false],[78.391,true]]
+SNAP invalid play lit 576 audio peak 0.1222 music [78.391] starts [[3.019,false],[3.019,false],[1.579,false],[1.579,false],[3.019,false],[3.019,false]]
+Visible target [367,237,239]
+SNAP passenger0 play lit 576 audio peak 0.1835 music [78.391] starts [[1.672,false],[1.672,false],[1.718,false],[1.718,false],[3.367,false],[3.367,false]]
+SNAP delivery play lit 576 audio peak 0.1256 music [78.391] starts [[1.579,false],[1.579,false],[3.019,false],[3.019,false],[0.836,false],[0.836,false]]
+rescue sound true
+Visible target [710,132,91]
+SNAP magic0 play lit 576 audio peak 0.0758 music [78.391] starts [[0.534,false],[0.534,false],[0.488,false],[0.488,false]]
+SNAP catJump play lit 576 audio peak 0.1045 music [78.391] starts [[1.3,false],[1.3,false]]
+cat sound true
+SNAP twoFingers play lit 576 audio peak 0.1595 music [78.391] starts [[1.254,false],[1.254,false],[10.658,false],[10.658,false],[0.836,false],[0.836,false]]
+SNAP ambulance play lit 576 audio peak 0.1784 music [78.391] starts [[0.836,false],[0.836,false],[1.718,false],[1.718,false],[0.836,false],[0.836,false]]
+Visible target [266,365,60]
+SNAP stream0 play lit 576 audio peak 0.2135 music [78.391] starts [[1.068,false],[1.068,false],[2.508,false],[2.508,false],[10.101,false],[10.101,true],[1.579,false],[1.579,false],[0.836,false],[0.836,false]]
+SNAP afterWater0 play lit 576 audio peak 0.1762 music [78.391] starts [[0.836,false],[0.836,false]]
+spray sound true extinguish sound true
+SNAP cancelled play lit 576 audio peak 0.2154 music [78.391] starts [[1.393,true],[1.393,false]]
+SNAP portrait paused lit 576 audio peak 0.2165 music [78.391] starts []
+SNAP rotated paused lit 576 audio peak 0.149 music [78.391] starts []
+SNAP resumed play lit 576 audio peak 0.1269 music [78.391] starts []
+SNAP round0 play lit 576 audio peak 0.2649 music [78.391] starts []
+SNAP round10 play lit 576 audio peak 0.1789 music [78.391] starts [[0.813,false],[0.813,false],[0.604,false],[0.604,false],[1.416,false],[1.416,false],[1.393,false],[1.393,false],[1.718,false],[1.718,false]]
+SNAP score results lit 576 audio peak 0.0317 music [176.263] starts [[0.604,false],[0.604,false],[1.416,false],[1.416,false],[1.416,false],[1.416,false],[176.263,false],[176.263,true]]
+SNAP replay play lit 576 audio peak 0.102 music [78.391] starts [[78.391,false],[29.095,false],[78.391,true],[29.095,true],[0.604,false],[0.604,false]]
+SUMMARY {"carried":true,"cast":true,"wet":true,"medic":true,"errors":[]}
+PASS phone
+
+[limits]
+GL WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+Graphics diagnostic Hidden/CoreSRP/CoreCopy shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+Graphics diagnostic Hidden/Universal/HDRDebugView shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+Profile limits {"x":75.328125,"y":0,"width":693.328125,"height":390}
+Dimensions menu [1040,585,693,390,2,844,390,null]
+SNAP menu menu lit 572 audio peak 0 music [] starts []
+Dimensions fullmenu [1040,585,693,390,2,844,390,"HTML"]
+SNAP fullmenu menu lit 576 audio peak 0 music [] starts []
+Dimensions activated [1040,585,693,390,2,844,390,null]
+SNAP activated menu lit 573 audio peak 0.1548 music [9.868] starts [[9.868,false],[9.868,true]]
+Dimensions start [1040,585,693,390,2,844,390,null]
+SNAP start play lit 576 audio peak 0.0058 music [] starts [[0.232,false],[0.232,false],[29.095,false],[29.095,true]]
+music true [[9.868,false],[9.868,true],[29.095,false],[29.095,true],[78.391,false],[78.391,true]] peak 0.12088579684495926
+SNAP paused paused lit 576 audio peak 0.1488 music [78.391] starts [[1.834,true],[1.834,false],[1.579,false],[1.579,false],[78.391,false],[78.391,true],[1.672,false],[1.672,false]]
+SNAP invalid play lit 576 audio peak 0.168 music [78.391] starts [[1.579,false],[1.579,false]]
+Visible target [800,240,35]
+SNAP farRescue0 play lit 576 audio peak 0.1911 music [78.391] starts [[1.718,false],[1.718,false],[3.367,false],[3.367,false],[1.254,false],[1.254,false]]
+SNAP farSpell play lit 576 audio peak 0.1672 music [78.391] starts [[0.534,false],[0.534,false]]
+Visible target [800,471,60]
+Visible target [266,478,89]
+Visible target [513,471,43]
+Visible target [266,263,73]
+Visible target [367,471,83]
+Visible target [513,358,40]
+Visible target [710,358,35]
+Visible target [513,130,36]
+SNAP lastMagic play lit 576 audio peak 0.1794 music [78.391] starts [[1.3,false],[1.3,false],[0.534,false],[0.534,false],[1.718,false],[1.718,false],[1.3,false],[1.3,false],[0.534,false],[0.534,false],[1.3,false],[1.3,false]]
+Successful spells 9 distant true
+SNAP noMedic play lit 576 audio peak 0.1993 music [78.391] starts [[10.658,false],[10.658,false],[1.3,false],[1.3,false],[10.658,false],[10.658,false],[3.367,false],[3.367,false],[10.658,false],[10.658,false],[1.672,false],[1.672,false]]
+SNAP farLeft play lit 576 audio peak 0.1312 music [78.391] starts []
+Visible target [800,358,49]
+SNAP shortStream play lit 576 audio peak 0.1104 music [78.391] starts [[0.488,false],[0.488,false],[1.068,false],[1.068,false],[10.101,false],[10.101,true]]
+SNAP outcome play lit 576 audio peak 0.095 music [78.391] starts []
+distant spray true any in-range fire put out false
+SNAP score results lit 576 audio peak 0 music [] starts [[1.254,false],[1.254,false],[3.019,true],[3.019,false],[3.019,false],[3.019,false],[1.393,false],[1.393,false],[1.393,false],[1.393,false],[1.718,false],[1.718,false]]
+SNAP home menu lit 575 audio peak 0.0794 music [9.868] starts [[176.263,false],[176.263,true],[9.868,false],[9.868,true]]
+PASS limits
+
+[compact]
+GL WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+Graphics diagnostic Hidden/CoreSRP/CoreCopy shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+Graphics diagnostic Hidden/Universal/HDRDebugView shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+Profile compact {"x":69.40625,"y":39.28125,"width":429.171875,"height":241.40625}
+Dimensions menu [644,362,429,241,2,568,320,null]
+SNAP menu menu lit 575 audio peak 0 music [] starts []
+Dimensions start [644,362,429,241,2,568,320,null]
+SNAP start play lit 576 audio peak 0.0931 music [78.391] starts [[29.095,false],[29.095,true],[1.416,false],[1.416,false],[78.391,false],[78.391,true]]
+music true [[29.095,false],[29.095,true],[78.391,false],[78.391,true]] peak 0.11824452877044678
+SNAP thumbs play lit 576 audio peak 0.2319 music [78.391] starts []
+SNAP paused paused lit 576 audio peak 0.2 music [78.391] starts []
+SNAP resumed play lit 576 audio peak 0.2687 music [78.391] starts [[0.743,false],[0.743,false]]
+PASS compact
+
+[tablet]
+GL WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+Graphics diagnostic Hidden/CoreSRP/CoreCopy shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+Graphics diagnostic Hidden/Universal/HDRDebugView shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+Profile tablet {"x":81.484375,"y":141.828125,"width":861.015625,"height":484.3125}
+Dimensions menu [1292,726,861,484,2,1024,768,null]
+SNAP menu menu audio peak 0 music [] starts []
+Dimensions fullmenu [1292,726,861,484,2,1024,768,"HTML"]
+SNAP fullmenu menu audio peak 0 music [] starts []
+Dimensions activated [1292,726,861,484,2,1024,768,null]
+SNAP activated menu audio peak 0.1172 music [9.868] starts [[9.868,false],[9.868,true]]
+Dimensions start [1292,726,861,484,2,1024,768,null]
+SNAP start play audio peak 0.1604 music [78.391] starts [[0.232,false],[0.232,false],[29.095,false],[29.095,true],[78.391,true],[78.391,true],[0.813,false],[0.813,false]]
+music true [[9.868,false],[9.868,true],[29.095,false],[29.095,true],[78.391,true],[78.391,true]] peak 0.18607759475708008
+SNAP thumbs play audio peak 0.1918 music [78.391] starts []
+SNAP paused paused audio peak 0.0881 music [78.391] starts []
+SNAP resumed play audio peak 0.1279 music [78.391] starts [[3.019,false],[3.019,false]]
+PASS tablet
+
+[desktop]
+GL WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+Graphics diagnostic Hidden/CoreSRP/CoreCopy shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+Graphics diagnostic Hidden/Universal/HDRDebugView shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+Profile desktop {"x":0,"y":0,"width":960,"height":540}
+Dimensions menu [960,540,960,540,1,960,540,null]
+SNAP menu null lit 576 audio peak 0 music [] starts []
+Dimensions activated [960,540,960,540,1,960,540,null]
+SNAP activated null lit 573 audio peak 0.09 music [9.868] starts [[9.868,false],[9.868,true]]
+Dimensions start [960,540,960,540,1,960,540,null]
+SNAP start null lit 574 audio peak 0.1226 music [78.391] starts [[0.232,false],[0.232,false],[29.095,false],[29.095,true],[78.391,true],[78.391,true],[1.718,false],[1.718,false]]
+music true [[9.868,false],[9.868,true],[29.095,false],[29.095,true],[78.391,true],[78.391,true]] peak 0.10200267285108566
+SNAP paused null lit 576 audio peak 0.1909 music [78.391] starts []
+Visible target [513,237,18]
+SNAP passenger0 null lit 576 audio peak 0.2369 music [78.391] starts [[1.579,false],[1.579,false],[0.604,false],[0.604,false],[1.579,false],[1.579,false]]
+SNAP delivery null lit 576 audio peak 0.1122 music [78.391] starts [[0.743,false],[0.743,false],[0.836,false],[0.836,false]]
+rescue sound true
+Visible target [710,132,8]
+SNAP magic0 null lit 576 audio peak 0.0628 music [78.391] starts [[3.367,false],[3.367,false]]
+Visible target [100,365,9]
+SNAP magic1 null lit 576 audio peak 0.1866 music [78.391] starts [[3.019,false],[3.019,false],[0.534,false],[0.534,false],[1.579,false],[1.579,false]]
+SNAP catJump null lit 576 audio peak 0.1372 music [78.391] starts [[1.3,false],[1.3,false],[1.416,false],[1.416,false]]
+cat sound true
+SNAP ambulance null lit 576 audio peak 0.1435 music [78.391] starts [[3.367,false],[3.367,false],[10.658,false],[10.658,false],[0.836,false],[0.836,false],[0.836,false],[0.836,false]]
+Visible target [441,130,32]
+SNAP stream0 null lit 576 audio peak 0.1964 music [78.391] starts [[0.836,false],[0.836,false],[0.836,false],[0.836,false],[1.068,false],[1.068,false],[2.392,false],[2.392,false],[10.101,false],[10.101,true],[3.019,false],[3.019,false]]
+SNAP afterWater0 null lit 576 audio peak 0.0774 music [78.391] starts [[0.488,true],[0.488,false],[0.836,false],[0.836,false],[0.836,false],[0.836,false],[0.743,false],[0.743,false]]
+spray sound true extinguish sound true
+Dimensions fullscreen [960,540,960,540,1,960,540,"HTML"]
+SNAP fullscreen null lit 576 audio peak 0.1031 music [78.391] starts []
+SNAP windowed null lit 576 audio peak 0.2223 music [78.391] starts [[1.672,false],[1.672,false]]
+SNAP round0 null lit 576 audio peak 0.1591 music [78.391] starts [[3.019,false],[3.019,false]]
+SNAP round10 null lit 575 audio peak 0.123 music [78.391] starts [[0.604,false],[0.604,false],[1.834,false],[1.834,false],[3.019,false],[3.019,false],[3.019,false],[3.019,false],[1.254,false],[1.254,false],[0.488,false],[0.488,false]]
+SNAP score null lit 576 audio peak 0.0213 music [176.263] starts [[1.834,false],[1.834,false],[0.813,false],[0.813,false],[176.263,false],[176.263,true]]
+SNAP replay null lit 576 audio peak 0.0951 music [78.391] starts [[78.391,false],[29.095,false],[78.391,true],[29.095,true],[1.393,false],[1.393,false],[0.813,false],[0.813,false]]
+SNAP farRight null lit 576 audio peak 0.1975 music [78.391] starts [[0.604,false],[0.604,false],[0.743,false],[0.743,false],[1.579,true],[1.579,false]]
+SNAP leftAgain null lit 575 audio peak 0.065 music [78.391] starts [[1.579,true],[1.579,false]]
+SNAP bottom null lit 576 audio peak 0.1402 music [78.391] starts [[1.416,true],[1.416,false]]
+SNAP rising null lit 576 audio peak 0.0637 music [78.391] starts []
+SUMMARY {"carried":true,"cast":true,"wet":true,"medic":true,"errors":[]}
+PASS desktop
+
+[layout]
+PASS 844 390 0 canvas 693.328125 390
+PASS 844 390 47 canvas 604.625 340.09375
+PASS 568 320 0 canvas 429.171875 241.40625
+PASS 568 236 0 canvas 419.546875 236
+PASS 740 265 32 canvas 433.765625 244
+PASS 667 300 0 canvas 533.328125 300
+PASS 740 360 0 canvas 599.34375 337.125
+PASS 640 270 0 canvas 480 270
+PASS 812 375 44 canvas 587.296875 330.34375
+PASS 896 334 44 canvas 556.4375 313
+PASS 915 412 32 canvas 695.109375 391
+PASS 932 430 0 canvas 764.4375 430
+PASS 1024 768 0 canvas 861.015625 484.3125
+PASS 1366 1024 0 canvas 1258.6875 708.015625
+PASS multi-touch, 0.5 s threshold, resource feedback, direct hold, cancellation, blur and resize
+PASS toggle, empty resources and modal gates

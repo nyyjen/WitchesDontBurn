@@ -26,7 +26,7 @@ public class CastState : IState
             return;
         }
 
-        NPCBehaviour target = FindNpcInWindowUnderMouse();
+        NPCBehaviour target = parameter.castTarget ? parameter.castTarget : FindNpcInWindowUnderMouse();
         if (target == null)
         {
             witch.TransitionState(StateType.Fly);

@@ -53,6 +53,10 @@ save(assets/"SoundManager.cs","using UnityEngine;\npublic class SoundManager : M
 (assets/"Editor").mkdir(exist_ok=True)
 shutil.copyfile(tools/"BuildItch.cs",assets/"Editor/BuildItch.cs")
 shutil.copyfile(tools/"PatrolAudio.cs",assets/"PatrolAudio.cs")
+shutil.copyfile(tools/"PatrolTouch.cs", assets/"PatrolTouch.cs")
+plugins = assets/"Plugins/WebGL"
+plugins.mkdir(exist_ok=True, parents=True)
+shutil.copyfile(tools/"PatrolTouch.jslib", plugins/"PatrolTouch.jslib")
 audio = assets/"Resources/Patrol"
 audio.mkdir(parents=True)
 for f in (src/"WitchesDontBurn_WwiseProject/Originals").rglob("*.wav"):

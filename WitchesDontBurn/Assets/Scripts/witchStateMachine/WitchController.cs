@@ -54,6 +54,29 @@ public class WitchController : MonoBehaviour
         witchBehavior.parameter.moveInput = moveAction.ReadValue<Vector2>();
         
         if (jumpAction.WasPressedThisFrame()) TryCallAmbulance();
+#if PATROL_TOUCH
+        if (PatrolTouch.Active)
+        {
+            // Touchscreen.tap is also bound to Attack. Never replay a touch as a mouse click.
+            isHoldingAttack = shotThisPress = false;
+            var stick = PatrolTouch.Stick;
+            if (stick != Vector2.zero) witchBehavior.parameter.moveInput = stick;
+            var action = PatrolTouch.ReadAim(out Vector3 world);
+            if (!witchBehavior.IsFlying || action == PatrolTouch.Aim.None) return;
+            if (action == PatrolTouch.Aim.Water) TryPourWater(world);
+            else
+            {
+                var target = PatrolTouch.ResidentAt(world);
+                if (action == PatrolTouch.Aim.Rescue) TryInteract(target);
+                else if (action == PatrolTouch.Aim.Cat && target)
+                {
+                    witchBehavior.parameter.castTarget = target;
+                    witchBehavior.TransitionState(StateType.Cast);
+                }
+            }
+            return;
+        }
+#endif
         bool pressed = attackAction.IsPressed();
         if (!pressed) shotThisPress = false;
         if (!witchBehavior.IsFlying)
@@ -75,12 +98,13 @@ public class WitchController : MonoBehaviour
             {
                 isHoldingAttack = false;
                 shotThisPress = pressed;
-                TryPourWater();
+                if (Camera.main && Mouse.current != null)
+                    TryPourWater(Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue()));
             }
             else if (attackAction.WasReleasedThisFrame())
             {
                 isHoldingAttack = false;
-                TryInteract();
+                TryInteract(FindNpcInWindowUnderMouse());
             }
         }
 
@@ -94,16 +118,11 @@ public class WitchController : MonoBehaviour
     [Header("Interact Settings")]
     public float maxInteractDistance = 3.0f;
 
-    private bool TryInteract()
+    private bool TryInteract(NPCBehaviour target)
     {
         // Prevent picking up if already carrying
         if (witchBehavior.parameter.isCarryingNPC) return false;
 
-        // Reuse logic to find NPC under mouse or near player
-        // For now, let's use the same mouse-based detection as CastState or a simple radius check
-        // Assuming mouse-based for consistency with other actions
-        NPCBehaviour target = FindNpcInWindowUnderMouse();
-        
         if (target != null)
         {
             // Check distance
@@ -155,13 +174,8 @@ public class WitchController : MonoBehaviour
         return null;
     }
 
-    private void TryPourWater()
+    private void TryPourWater(Vector3 mouseWorld)
     {
-        Camera cam = Camera.main;
-        if (cam == null || Mouse.current == null) return;
-
-        Vector2 mouseScreen = Mouse.current.position.ReadValue();
-        Vector3 mouseWorld = cam.ScreenToWorldPoint(mouseScreen);
         mouseWorld.z = 0f;
 
         if (witchBehavior.parameter.currentWater <= 0) return;

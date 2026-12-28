@@ -25,6 +25,25 @@ for suffix in [".loader.js",".wasm",".data",".framework.js"]:
         raise SystemExit(f.name)
     if suffix==".wasm" and f.open("rb").read(4)!=b"\x00asm":
         raise SystemExit("Invalid wasm")
+tools = Path(__file__).resolve().parent
+touch = tools/"touch"
+art = tools.parents[1]/"Assets"
+icons = {"TemplateData/cat.png": art/"Cat/cat_standing.png",
+         "TemplateData/medic.png": art/"Player/sprite/Ambulance_Real life.png"}
+if files.keys() & icons.keys() or len(files)+len(icons)>1000:
+    raise SystemExit("Unexpected touch icon collision or file limit")
+files.update(icons)
+# Use a single viewport even for iPadOS in desktop mode. Limit mobile GPU load.
+html = html.replace("<head>", '<head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
+html = re.sub(r"var meta = document.createElement\('meta'\);.*?appendChild\(meta\);", "", html, flags=re.S)
+insert = 'var script = document.createElement("script");'
+if html.count(insert) != 1 or html.count("unityInstance.SetFullscreen(1);") != 1:
+    raise SystemExit("Unexpected Unity Web template")
+html = html.replace(insert,
+    """if (navigator.maxTouchPoints || matchMedia("(pointer:coarse)").matches)
+        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      """ + insert)
+html = html.replace("unityInstance.SetFullscreen(1);", "togglePatrolFullscreen();")
 extra = """
 <style>
 html,body{margin:0;background:#201e27;width:100%;height:100%;overflow:hidden}
@@ -37,6 +56,26 @@ html,body{margin:0;background:#201e27;width:100%;height:100%;overflow:hidden}
 <script>
 const surface=document.getElementById("unity-canvas");
 surface.tabIndex=0;
+// Expand the whole player, including its controls. Leave canvas sizing to
+// Unity's usual CSS sync rather than switching Unity to exclusive canvas mode.
+const playerRoot = document.documentElement;
+const enterFull = playerRoot.requestFullscreen || playerRoot.webkitRequestFullscreen;
+const leaveFull = document.exitFullscreen || document.webkitExitFullscreen;
+const hasFullscreen = !!(enterFull && leaveFull && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+if (!hasFullscreen) document.getElementById("unity-fullscreen-button").hidden=true;
+function togglePatrolFullscreen() {
+  if (!hasFullscreen) return;
+  const active = document.fullscreenElement || document.webkitFullscreenElement;
+  const request = active ? leaveFull.call(document) : enterFull.call(playerRoot);
+  request?.catch(() => {});
+}
+// Unity assumes every fullscreen event in its document targets the canvas.
+// Our root-level layout instead receives normal browser resize notifications.
+for (const type of ["fullscreenchange","webkitfullscreenchange"]) {
+  window.addEventListener(type, event => {
+    if (event.target === playerRoot) event.stopPropagation();
+  }, true);
+}
 surface.addEventListener("contextmenu",e=>e.preventDefault());
 surface.addEventListener("pointerdown",()=>surface.focus({preventScroll:true}));
 window.addEventListener("keydown",e=>{
@@ -44,6 +83,9 @@ window.addEventListener("keydown",e=>{
 });
 </script>
 """
+extra += "<style>" + (touch/"controls.css").read_text(encoding="utf8") + "</style>"
+extra += (touch/"controls.html").read_text(encoding="utf8")
+extra += "<script>" + (touch/"controls.js").read_text(encoding="utf8") + "</script>"
 html=html.replace("</body>",extra+"</body>")
 with zipfile.ZipFile(target,"x",zipfile.ZIP_DEFLATED) as z:
     for name,f in sorted(files.items()):

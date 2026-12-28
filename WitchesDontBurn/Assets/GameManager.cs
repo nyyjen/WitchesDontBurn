@@ -114,9 +114,18 @@ public class GameManager : MonoBehaviour
     private void Update()
     {
         if (!windows || !witch) return;
+        var keyboard = UnityEngine.InputSystem.Keyboard.current;
+        bool escape = keyboard?.escapeKey.wasPressedThisFrame == true;
+        bool replay = keyboard?.rKey.wasPressedThisFrame == true;
+#if PATROL_TOUCH
+        var command = PatrolTouch.Sync(finished, paused, witch, maxAmbulanceCalls - currentAmbulanceCalls);
+        escape |= command == PatrolTouch.Command.Escape;
+        replay |= command == PatrolTouch.Command.Replay;
+        if (!finished && !paused && command == PatrolTouch.Command.Ambulance) CallAmbulance();
+#endif
         if (!finished)
         {
-            if (UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            if (escape)
             {
                 paused = !paused;
                 if (paused) Sound("SFX_WaterSpray_Stop");
@@ -132,10 +141,8 @@ public class GameManager : MonoBehaviour
             if (AkSoundEngine.IsInitialized()) AkSoundEngine.SetState("MusicState", "MusicScore");
             return;
         }
-        var keyboard = UnityEngine.InputSystem.Keyboard.current;
-        if (keyboard == null) return;
-        if (keyboard.rKey.wasPressedThisFrame) Restart(false);
-        else if (keyboard.escapeKey.wasPressedThisFrame) Restart(true);
+        if (replay) Restart(false);
+        else if (escape) Restart(true);
     }
 
     public static void Sound(string eventName)
@@ -197,8 +204,27 @@ public class GameManager : MonoBehaviour
             text.fontSize = typeSize;
             return text;
         }
-        clock = Sign("Watch",Vector2.up,new Vector2(109,-25),new Vector2(198,34),-1,18);
-        supplies = Sign("Satchel",Vector2.one,new Vector2(-154,-25),new Vector2(290,34),.6f,16);
+#if PATROL_TOUCH
+        // The touch controls reserve space beside the street. Keep the original
+        // paper signs and use the space above the roof for larger lettering.
+        if (PatrolTouch.Active)
+        {
+            clock = Sign("Watch", Vector2.up, new Vector2(126,-29), new Vector2(232,40), -1, 24);
+            supplies = Sign("Satchel", Vector2.one, new Vector2(-174,-29), new Vector2(328,40), .6f, 22);
+            foreach (var sign in new[] { clock, supplies })
+            {
+                sign.textWrappingMode = TextWrappingModes.NoWrap;
+                sign.fontSizeMax = sign.fontSize;
+                sign.fontSizeMin = 17;
+                sign.enableAutoSizing = true;
+            }
+        }
+        else
+#endif
+        {
+            clock = Sign("Watch", Vector2.up, new Vector2(109,-25), new Vector2(198,34), -1, 18);
+            supplies = Sign("Satchel", Vector2.one, new Vector2(-154,-25), new Vector2(290,34), .6f, 16);
+        }
         card = Sign("Round",new Vector2(.5f,.5f),Vector2.zero,new Vector2(380,154),-1,22);
         card.transform.parent.gameObject.SetActive(false);
     }
@@ -247,6 +273,12 @@ public class GameManager : MonoBehaviour
         card.text = finished
             ? $"<color=#B42D22><size=32>Round over!</size></color>\n{score} points\n<size=17>R   Replay      Esc   Main menu</size>"
             : "<color=#B42D22><size=32>Paused</size></color>\n<size=18>Esc   Resume</size>";
+#if PATROL_TOUCH
+        if (visible && PatrolTouch.Active)
+            card.text = finished
+                ? $"<color=#B42D22><size=32>Round over!</size></color>\n{score} points"
+                : "<color=#B42D22><size=32>Paused</size></color>";
+#endif
         Time.timeScale = visible ? 0 : 1;
         if (witch.TryGetComponent<WitchController>(out var input)) input.enabled = !visible;
     }

@@ -16,6 +16,7 @@ public static class BuildItch
             throw new InvalidOperationException("Use a clean copy and a new output folder.");
         string[] scenes = { "Assets/Scenes/StartMenu.unity", "Assets/Player/playerTest.unity" };
         foreach (string scene in scenes) if (!File.Exists(scene)) throw new FileNotFoundException(scene);
+        var version = PlayerSettings.bundleVersion;
         var compression = PlayerSettings.WebGL.compressionFormat;
         var fallback = PlayerSettings.WebGL.decompressionFallback;
         var template = PlayerSettings.WebGL.template;
@@ -24,15 +25,21 @@ public static class BuildItch
         BuildReport report;
         try
         {
+            PlayerSettings.bundleVersion = "1.1.4-rc1";
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
             PlayerSettings.WebGL.decompressionFallback = false;
             PlayerSettings.WebGL.template = "APPLICATION:Default";
             PlayerSettings.defaultWebScreenWidth = 960;
             PlayerSettings.defaultWebScreenHeight = 540;
-            report = BuildPipeline.BuildPlayer(scenes, "WebCandidate", BuildTarget.WebGL, BuildOptions.None);
+            report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = scenes, locationPathName = "WebCandidate", target = BuildTarget.WebGL,
+                extraScriptingDefines = new[] { "PATROL_TOUCH" }
+            });
         }
         finally
         {
+            PlayerSettings.bundleVersion = version;
             PlayerSettings.WebGL.template = template;
             PlayerSettings.WebGL.compressionFormat = compression;
             PlayerSettings.WebGL.decompressionFallback = fallback;

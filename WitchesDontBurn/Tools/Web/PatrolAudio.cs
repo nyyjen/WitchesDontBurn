@@ -36,6 +36,9 @@ public sealed class PatrolAudio : MonoBehaviour
 
     void Enter(Scene scene, LoadSceneMode mode)
     {
+#if PATROL_TOUCH
+        PatrolTouch.Reset();
+#endif
         spray.Stop();
         voices.Stop();
         effects.Stop();
